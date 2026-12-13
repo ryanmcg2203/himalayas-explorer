@@ -8,7 +8,9 @@
       ? ['Group', 'Participants', 'Summits', 'Summit rate', 'Deaths']
       : ['Period', 'Expeditions', 'Member summits', 'Member summit rate', 'Member deaths'];
     labels.forEach((label, index) => {
-      if (headers[index]) headers[index].textContent = label;
+      const button = headers[index]?.querySelector('button[data-sort]');
+      if (button) button.textContent = label;
+      else if (headers[index]) headers[index].textContent = label;
     });
   }
 

@@ -11,6 +11,13 @@ const hiredSummits = row => metrics.modeMetrics(row, 'hired').summits;
 const hiredDeaths = row => metrics.modeMetrics(row, 'hired').deaths;
 const eraOrder = ['early', 'expeditionary', 'transitional', 'commercial'];
 const eraLabel = { early: 'Early exploration', expeditionary: 'Expeditionary', transitional: 'Transitional', commercial: 'Commercial' };
+const tableSortKeys = new Set(['period', 'attempts', 'summits', 'rate', 'deaths']);
+const initialParams = new URLSearchParams(window.location.search);
+const initialSort = tableSortKeys.has(initialParams.get('sort')) ? initialParams.get('sort') : 'period';
+const tableSort = window.HimalayasExploreTableSort = {
+  key: initialSort,
+  direction: initialParams.get('direction') === 'desc' ? -1 : initialParams.get('direction') === 'asc' ? 1 : initialSort === 'period' ? 1 : -1
+};
 
 const is8000 = row => eightK.has(row.mountain);
 
@@ -104,7 +111,31 @@ function renderChart(groups) {
   plot.querySelectorAll('rect').forEach(rect => { rect.tabIndex = 0; rect.addEventListener('pointerenter', event => showTip(event, rect)); rect.addEventListener('focus', event => showTip(event, rect)); rect.addEventListener('pointerleave', () => { tip.hidden = true; }); rect.addEventListener('blur', () => { tip.hidden = true; }); });
 }
 
-function renderTable(groups) { $('#table-body').innerHTML = groups.map(group => `<tr><td>${group.label}</td><td>${fmt(group.attempts)}</td><td>${fmt(group.summits)}</td><td>${group.memberAttempts ? (group.summits / group.memberAttempts * 100).toFixed(1) + '% (n=' + fmt(group.memberAttempts) + ')' : '-'}</td><td>${fmt(group.deaths)}</td></tr>`).join(''); }
+function periodOrder(a, b) {
+  if (typeof a.key === 'number' && typeof b.key === 'number') return a.key - b.key;
+  return String(a.label).localeCompare(String(b.label), undefined, { numeric: true, sensitivity: 'base' });
+}
+
+function tableSortValue(group, key) {
+  if (key === 'attempts') return group.attempts;
+  if (key === 'summits') return group.summits;
+  if (key === 'rate') return group.memberAttempts ? group.summits / group.memberAttempts * 100 : null;
+  if (key === 'deaths') return group.deaths;
+  return group.key;
+}
+
+function renderTable(groups) {
+  const rows = [...groups].sort((a, b) => {
+    if (tableSort.key === 'period') return periodOrder(a, b) * tableSort.direction;
+    const av = tableSortValue(a, tableSort.key);
+    const bv = tableSortValue(b, tableSort.key);
+    if (av == null && bv != null) return 1;
+    if (bv == null && av != null) return -1;
+    return (av == null ? 0 : (av - bv) * tableSort.direction) || periodOrder(a, b);
+  });
+  $('#table-body').innerHTML = rows.map(group => `<tr><td>${group.label}</td><td>${fmt(group.attempts)}</td><td>${fmt(group.summits)}</td><td>${group.memberAttempts ? (group.summits / group.memberAttempts * 100).toFixed(1) + '% (n=' + fmt(group.memberAttempts) + ')' : '-'}</td><td>${fmt(group.deaths)}</td></tr>`).join('');
+  document.querySelectorAll('#table-panel [data-sort]').forEach(button => button.setAttribute('aria-sort', button.dataset.sort === tableSort.key ? tableSort.direction > 0 ? 'ascending' : 'descending' : 'none'));
+}
 
 function render() {
   const data = selected();
@@ -132,6 +163,13 @@ function render() {
 }
 
 ['peak', 'metric', 'split'].forEach(id => $('#' + id).addEventListener('change', render));
+document.querySelectorAll('#table-panel [data-sort]').forEach(button => button.addEventListener('click', () => {
+  const key = button.dataset.sort;
+  if (tableSort.key === key) tableSort.direction *= -1;
+  else { tableSort.key = key; tableSort.direction = key === 'period' ? 1 : -1; }
+  renderTable(groupData(selected()));
+  window.HimalayasExploreState?.updateUrl();
+}));
 $('#chart-view').onclick = () => { $('#chart-view').classList.add('active'); $('#table-view').classList.remove('active'); $('#chart-view').setAttribute('aria-pressed', 'true'); $('#table-view').setAttribute('aria-pressed', 'false'); $('#chart-panel').style.display = 'block'; $('#table-panel').style.display = 'none'; };
 $('#table-view').onclick = () => { $('#table-view').classList.add('active'); $('#chart-view').classList.remove('active'); $('#table-view').setAttribute('aria-pressed', 'true'); $('#chart-view').setAttribute('aria-pressed', 'false'); $('#chart-panel').style.display = 'none'; $('#table-panel').style.display = 'block'; };
 

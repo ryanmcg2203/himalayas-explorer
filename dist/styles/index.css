@@ -4,3 +4,6 @@
 
 /* Keep every Explore measure reachable on narrow screens. */
 .table-scroll-note{padding:0 20px 10px;color:var(--muted);font-size:11px}.explore-table-wrap{overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-color:var(--ice) var(--bg)}.explore-table-wrap:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}.explore-table-wrap>.table{min-width:760px}@media(min-width:781px){.table-scroll-note{display:none}}
+
+/* Match the Peaks directory's sortable header controls and active indicator. */
+.table th button{border:0;background:transparent;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;text-align:inherit;padding:0;cursor:pointer}.table th button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}.table th button[aria-sort="ascending"],.table th button[aria-sort="descending"]{color:var(--ice);text-shadow:0 0 10px #9de7e099}.table th button[aria-sort="ascending"]::after{content:' ↑';font-size:.9em}.table th button[aria-sort="descending"]::after{content:' ↓';font-size:.9em}

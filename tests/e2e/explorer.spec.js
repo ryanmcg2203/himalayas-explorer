@@ -147,6 +147,37 @@ test('Explore uses the same table class and core styling as Compare', async ({ p
   expect(finalColumn).toBeLessThanOrEqual(regionBounds.x + regionBounds.width);
 });
 
+test('Explore table sorts by each measure and restores its active direction from the URL', async ({ page }) => {
+  await installFixtures(page);
+  await page.goto('/index.html?view=table');
+  const firstPeriod = page.locator('#table-body tr:first-child td:first-child');
+  await expect(firstPeriod).toHaveText('1980');
+  await expect(page.locator('[data-sort="period"]')).toHaveAttribute('aria-sort', 'ascending');
+
+  const attempts = page.locator('[data-sort="attempts"]');
+  await attempts.click();
+  await expect(attempts).toHaveAttribute('aria-sort', 'descending');
+  await expect(firstPeriod).toHaveText('1980');
+  await expect(page).toHaveURL(/sort=attempts&direction=desc/);
+  expect(await attempts.evaluate(button => getComputedStyle(button, '::after').content)).toBe('" ↓"');
+  expect(await attempts.evaluate(button => getComputedStyle(button).textShadow)).not.toBe('none');
+
+  await page.reload();
+  await expect(page.locator('[data-sort="attempts"]')).toHaveAttribute('aria-sort', 'descending');
+  await expect(page.locator('#table-body tr:first-child td:first-child')).toHaveText('1980');
+
+  await page.locator('[data-sort="attempts"]').click();
+  await expect(page.locator('[data-sort="attempts"]')).toHaveAttribute('aria-sort', 'ascending');
+  await expect(page.locator('#table-body tr:first-child td:first-child')).toHaveText('1981');
+  await page.locator('[data-sort="rate"]').click();
+  await expect(page.locator('[data-sort="rate"]')).toHaveAttribute('aria-sort', 'descending');
+  await expect(page.locator('#table-body tr:first-child td:first-child')).toHaveText('1990');
+  await page.selectOption('#split', 'staff');
+  await expect(page.locator('[data-sort="period"]')).toHaveText('Group');
+  await expect(page.locator('[data-sort="attempts"]')).toHaveText('Participants');
+  await expect(page.locator('[data-sort="rate"]')).toHaveAttribute('aria-sort', 'descending');
+});
+
 test('copies the current Compare view link', async ({ page }) => {
   await installFixtures(page);
   await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));

@@ -1,10 +1,11 @@
 (function () {
   const params = new URLSearchParams(window.location.search);
-  const defaults = { peak: 'all', metric: 'attempts', split: 'year', view: 'chart' };
+  const defaults = { peak: 'all', metric: 'attempts', split: 'year', view: 'chart', sort: 'period' };
   const valid = {
     metric: new Set(['attempts', 'summits', 'rate', 'deaths']),
     split: new Set(['year', 'decade', 'era', 'season', 'oxygen', 'staff']),
-    view: new Set(['chart', 'table'])
+    view: new Set(['chart', 'table']),
+    sort: new Set(['period', 'attempts', 'summits', 'rate', 'deaths'])
   };
 
   function applyState() {
@@ -15,6 +16,11 @@
     const peak = params.get('peak');
     const peakSelect = document.querySelector('#peak');
     if (peak && [...peakSelect.options].some(option => option.value === peak)) peakSelect.value = peak;
+    const tableSort = window.HimalayasExploreTableSort;
+    if (tableSort) {
+      tableSort.key = valid.sort.has(params.get('sort')) ? params.get('sort') : defaults.sort;
+      tableSort.direction = params.get('direction') === 'asc' ? 1 : params.get('direction') === 'desc' ? -1 : tableSort.key === 'period' ? 1 : -1;
+    }
     applyView(params.get('view'));
   }
 
@@ -38,9 +44,16 @@
     });
     const view = document.querySelector('#table-view').classList.contains('active') ? 'table' : 'chart';
     if (view !== defaults.view) next.set('view', view);
+    const tableSort = window.HimalayasExploreTableSort;
+    if (tableSort && (tableSort.key !== defaults.sort || tableSort.direction !== 1)) {
+      next.set('sort', tableSort.key);
+      next.set('direction', tableSort.direction > 0 ? 'asc' : 'desc');
+    }
     const query = next.toString();
     history.replaceState(null, '', query ? 'index.html?' + query : 'index.html');
   }
+
+  window.HimalayasExploreState = { updateUrl };
 
   ['metric', 'split', 'peak'].forEach(name => document.querySelector('#' + name).addEventListener('change', updateUrl));
   document.querySelector('#chart-view').addEventListener('click', updateUrl);
