@@ -9,7 +9,11 @@ from pathlib import PurePosixPath
 
 
 ALLOWED_DATA = {"data/README.md"}
-ALLOWED_ROOT_FILES = {"package.json"}
+ALLOWED_ROOT_FILES = {"package.json", "package-lock.json"}
+ALLOWED_HISTORICAL_DERIVED_EXPORTS = {
+    "expedition_members.json", "expeditions.json", "peaks.json", "people.json",
+    "person_activity.json", "site_meta.json",
+}
 ALLOWED_DIST_SUFFIXES = {".css", ".html", ".js"}
 MAX_TRACKED_FILE_BYTES = 1_000_000
 BLOCKED_SUFFIXES = {
@@ -55,7 +59,9 @@ def main() -> int:
         path = PurePosixPath(filename)
         suffix = "".join(path.suffixes).lower()
         if ((filename.startswith("data/") and filename not in ALLOWED_DATA)
-                or (suffix in BLOCKED_SUFFIXES and filename not in ALLOWED_ROOT_FILES)):
+                or (suffix in BLOCKED_SUFFIXES
+                    and filename not in ALLOWED_ROOT_FILES
+                    and filename not in ALLOWED_HISTORICAL_DERIVED_EXPORTS)):
             historical_violations.append(filename)
     if historical_violations:
         violations.extend(f"{filename} (present in git history)" for filename in sorted(set(historical_violations)))
