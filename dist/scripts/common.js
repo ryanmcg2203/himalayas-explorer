@@ -45,24 +45,6 @@
       });
     });
   }
-  const textWalker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  while (textWalker.nextNode()) {
-    const node = textWalker.currentNode;
-    if (!node.parentElement.closest('script,style')) {
-      node.nodeValue = node.nodeValue.replace(/Loading local data…/g, 'Loading data…').replace(/ · local derived data/g, '').replace(/Member attempts are recorded expedition members excluding hired staff\./g, 'Member attempts use recorded expedition member totals; hired staff excluded.').replace(/summits \/ member attempts/g, 'summits / recorded member attempts');
-    }
-  }
-  const normalizeMetricCopy = () => {
-    const caption = document.querySelector('#caption');
-    if (caption) {
-      const next = caption.innerHTML.replace(/Member attempts are recorded expedition members excluding hired staff\./g, 'Member attempts use recorded expedition member totals; hired staff excluded.').replace(/summits \/ member attempts/g, 'summits / recorded member attempts');
-      if (next !== caption.innerHTML) caption.innerHTML = next;
-    }
-  };
-  if (document.querySelector('#caption')) {
-    new MutationObserver(normalizeMetricCopy).observe(document.querySelector('#caption'), { childList: true, subtree: true });
-    normalizeMetricCopy();
-  }
   const chart = document.querySelector('#chart');
   if (chart) {
     const style = document.createElement('style');
