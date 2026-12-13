@@ -24,7 +24,7 @@ select
     source_outcome as result,
     case
         when source_outcome = 'summit' then 'Summit'
-        when source_outcome = 'fail' then 'Tragedy'
+        when source_outcome = 'fail' then 'No summit, deaths recorded'
         else 'Turned back'
     end as label,
     style,

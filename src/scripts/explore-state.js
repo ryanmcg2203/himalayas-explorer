@@ -3,7 +3,7 @@
   const defaults = { peak: 'all', metric: 'attempts', split: 'year', view: 'chart' };
   const valid = {
     metric: new Set(['attempts', 'summits', 'rate', 'deaths']),
-    split: new Set(['year', 'decade', 'season', 'oxygen', 'staff']),
+    split: new Set(['year', 'decade', 'era', 'season', 'oxygen', 'staff']),
     view: new Set(['chart', 'table'])
   };
 
@@ -45,6 +45,11 @@
   ['metric', 'split', 'peak'].forEach(name => document.querySelector('#' + name).addEventListener('change', updateUrl));
   document.querySelector('#chart-view').addEventListener('click', updateUrl);
   document.querySelector('#table-view').addEventListener('click', updateUrl);
-  new MutationObserver(applyState).observe(document.querySelector('#peak'), { childList: true });
+  new MutationObserver(() => {
+    const peak = document.querySelector('#peak');
+    const before = peak.value;
+    applyState();
+    if (peak.value !== before) peak.dispatchEvent(new Event('change'));
+  }).observe(document.querySelector('#peak'), { childList: true });
   applyState();
 }());
