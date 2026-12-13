@@ -18,9 +18,10 @@ member/hired-staff population.
 
 This is a local-only build. The repository does not contain the Himalayan
 Database archive, the DuckDB database, or generated JSON exports. To use the
-data pipeline, first obtain the current archive from the
+data pipeline, first obtain the current complete archive from the
 [Himalayan Database downloads page](https://www.himalayandatabase.com/downloads.html),
-then run:
+which currently identifies the package as Himal 2.75 with the Spring-Summer
+2026 update, then run:
 
 ```bash
 python3 -m venv .venv
