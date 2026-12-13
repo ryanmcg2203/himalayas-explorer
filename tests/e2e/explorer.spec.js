@@ -137,6 +137,11 @@ test('opens a climber profile', async ({ page }) => {
   await page.click('a.result', { trial: false });
   await expect(page.locator('#profile')).toBeVisible();
   await expect(page.locator('#profile-name')).toHaveText('Alice Sherpa');
+  await expect(page.locator('#timeline')).toBeVisible();
+  await expect(page.locator('#timeline-rows')).toContainText('1990');
+  await page.click('#timeline-rows .timeline-year');
+  await expect(page).toHaveURL(/person=alice-test&year=2020/);
+  await expect(page.locator('#timeline-rows .selected')).toContainText('2020');
 });
 
 test('compares seasons with counts, shares, unknowns, and exact record links', async ({ page }) => {
