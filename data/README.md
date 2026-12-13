@@ -9,6 +9,10 @@ These exports are local-only and must not be uploaded to a public static host.
 
 Source: [Himalayan Database downloads](https://www.himalayandatabase.com/downloads.html)
 
+The current complete package is Himal 2.75 with the Spring-Summer 2026 update.
+Rebuild local artifacts from the complete package when refreshing the snapshot;
+do not commit the archive or generated exports.
+
 The bronze layer includes `expeditions.json`, `peaks.json`, and compressed `members.json.gz`. The
 member export is one row per source member-on-expedition record; the dbt layer
 turns it into `fct_expedition_member` and a heuristic `dim_person`.
