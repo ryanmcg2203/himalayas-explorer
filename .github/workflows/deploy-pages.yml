@@ -1,0 +1,60 @@
+name: Deploy review site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check out approved review data
+        uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: published-data
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Build frontend
+        run: python scripts/build_site.py
+
+      - name: Add approved site data
+        run: |
+          cp published-data/*.json dist/
+          test -s dist/expeditions.json
+          test -s dist/peaks.json
+          test -s dist/people.json
+          test -s dist/site_meta.json
+
+      - name: Publish to gh-pages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git worktree add ../gh-pages-deploy origin/gh-pages
+          rsync -a --delete --exclude='*.json' dist/ ../gh-pages-deploy/
+          git -C ../gh-pages-deploy config user.name github-actions[bot]
+          git -C ../gh-pages-deploy config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git -C ../gh-pages-deploy add --all
+          if git -C ../gh-pages-deploy diff --cached --quiet; then
+            echo 'No site changes to publish.'
+          else
+            git -C ../gh-pages-deploy commit -m "Deploy ${GITHUB_SHA::7}"
+            git -C ../gh-pages-deploy push origin HEAD:gh-pages
+          fi

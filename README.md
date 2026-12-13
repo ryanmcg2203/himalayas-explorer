@@ -33,10 +33,15 @@ HIMALAYAS_LOCAL_ONLY=1 python scripts/export_site_data.py
 python -m http.server 4173 --directory dist
 ```
 
-Open <http://127.0.0.1:4173>. The generated database and JSON exports stay
-local and must not be uploaded to a public static host. The member layer and
-provisional identity model are rebuilt from the same snapshot; do not treat a
-profile as a confirmed real-world identity.
+Open <http://127.0.0.1:4173>. The raw archive and generated database stay local.
+The review deployment uses only the approved derived JSON already published on
+`gh-pages`. The member layer and provisional identity model are rebuilt from
+the same snapshot; do not treat a profile as a confirmed real-world identity.
+
+The review site is deployed by `.github/workflows/deploy-pages.yml` after
+changes merge to `main`, or manually from the Actions tab. It builds the
+frontend from `src/` and reuses the approved JSON already on `gh-pages`; it
+does not upload the raw database.
 
 For the same workflow with one command after the initial import, use
 `python scripts/run_site.py`.
