@@ -1,0 +1,102 @@
+const { test, expect } = require('@playwright/test');
+const fixtures = require('./fixtures');
+
+async function installFixtures(page, overrides = {}) {
+  const data = {
+    'expeditions.json': fixtures.expeditions,
+    'peaks.json': fixtures.peaks,
+    'people.json': fixtures.people,
+    'expedition_members.json': fixtures.members,
+    'person_activity.json': fixtures.members,
+    'site_meta.json': fixtures.siteMeta,
+    ...overrides,
+  };
+  await page.route('**/*.json', route => {
+    const name = new URL(route.request().url()).pathname.split('/').pop();
+    if (!(name in data)) return route.continue();
+    const value = data[name];
+    if (value === null) return route.fulfill({ status: 404, body: 'missing' });
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(value) });
+  });
+}
+
+test.describe('Explore archive', () => {
+  test('selects Everest and preserves it after refresh', async ({ page }) => {
+    await installFixtures(page);
+    await page.goto('/index.html');
+    await expect(page.locator('#chart svg')).toBeVisible();
+    await page.selectOption('#peak', 'Everest');
+    await expect(page.locator('#chart-subtitle')).toContainText('Everest');
+    await expect(page.locator('#sum-attempts')).toHaveText('2');
+    await page.reload();
+    await expect(page.locator('#peak')).toHaveValue('Everest');
+    await expect(page.locator('#sum-attempts')).toHaveText('2');
+  });
+
+  test('switches chart and table, and changes grouping', async ({ page }) => {
+    await installFixtures(page);
+    await page.goto('/index.html');
+    await page.selectOption('#split', 'era');
+    await expect(page.locator('#chart-title')).toHaveText('Expeditions by era');
+    await page.selectOption('#metric', 'summits');
+    await expect(page.locator('#chart-title')).toHaveText('Member summits by era');
+    await page.click('#table-view');
+    await expect(page.locator('#table-panel')).toBeVisible();
+    await expect(page.locator('#chart-panel')).toBeHidden();
+    await expect(page.locator('#table-body')).toContainText('Commercial');
+  });
+});
+
+test('changes population on a peak record', async ({ page }) => {
+  await installFixtures(page);
+  await page.goto('/peak.html?peak=EVEREST');
+  await expect(page.locator('#name')).toHaveText('Everest');
+  await page.selectOption('#population', 'hired');
+  await expect(page.locator('#attempt-label')).toHaveText('Hired-staff attempts');
+  await expect(page.locator('#stat-attempts')).toHaveText('35');
+});
+
+test('navigates from a chart mark to filtered expeditions', async ({ page }) => {
+  await installFixtures(page);
+  await page.goto('/index.html');
+  await expect(page.locator('#chart svg')).toBeVisible();
+  await page.locator('#chart svg rect').first().click();
+  await expect(page).toHaveURL(/expeditions\.html\?year=/);
+  await expect(page.locator('#result-note')).toContainText('expedition');
+});
+
+test('filters and sorts peaks', async ({ page }) => {
+  await installFixtures(page);
+  await page.goto('/peaks.html');
+  await page.selectOption('#minimum', '50');
+  await expect(page.locator('#rows')).toContainText('Everest');
+  await expect(page.locator('#rows')).not.toContainText('K2');
+  await page.click('[data-sort="name"]');
+  await expect(page.locator('[data-sort="name"]')).toHaveAttribute('aria-sort', 'ascending');
+});
+
+test('opens a climber profile', async ({ page }) => {
+  await installFixtures(page);
+  await page.goto('/people.html');
+  await page.click('a.result', { trial: false });
+  await expect(page.locator('#profile')).toBeVisible();
+  await expect(page.locator('#profile-name')).toHaveText('Alice Sherpa');
+});
+
+test('shows a useful missing-data state', async ({ page }) => {
+  await installFixtures(page, { 'expeditions.json': null });
+  await page.goto('/index.html');
+  await expect(page.locator('#chart')).toContainText('Could not load or validate');
+});
+
+test.describe('Mobile navigation', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('opens the navigation menu', async ({ page }) => {
+    await installFixtures(page);
+    await page.goto('/index.html');
+    await page.click('.nav-toggle');
+    await expect(page.locator('.topbar')).toHaveClass(/nav-open/);
+    await expect(page.locator('.site-nav')).toBeVisible();
+  });
+});
