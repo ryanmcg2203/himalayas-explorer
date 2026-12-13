@@ -126,7 +126,13 @@ To run the repository checks:
 ```bash
 python scripts/check_repo_hygiene.py
 node tests/metrics.test.js
+npm run build
+npm run test:e2e
 ```
+
+The browser suite uses synthetic data in `tests/e2e/fixtures.js`; it does not
+require the private archive or local DuckDB database. Playwright downloads a
+Chromium binary the first time the browser suite is set up.
 
 ## Source and attribution
 

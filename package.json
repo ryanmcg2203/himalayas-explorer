@@ -4,6 +4,10 @@
   "scripts": {
     "build": "python3 scripts/build_site.py",
     "bootstrap": "python3 scripts/build_site.py --bootstrap",
-    "check": "node --check dist/metrics.js && node --check dist/common.js"
+    "check": "node --check dist/metrics.js && node --check dist/common.js",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
   }
 }
