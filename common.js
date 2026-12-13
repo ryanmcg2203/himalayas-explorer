@@ -9,13 +9,6 @@
   function esc(value) { return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char])); }
   function fmt(value) { return Number(value || 0).toLocaleString(); }
   global.HimalayasCommon = { bool, seasonLabel, oxygenLabel, esc, fmt };
-  if (document.querySelector('#activity-list')) {
-    const fetchWithCompactActivity = global.fetch;
-    global.fetch = function (input, init) {
-      if (input === 'expedition_members.json') input = 'person_activity.json';
-      return fetchWithCompactActivity(input, init);
-    };
-  }
   const tableBody = document.querySelector('#table-body');
   if (tableBody) {
     const headers = [...tableBody.closest('table').querySelectorAll('thead th')];
@@ -44,22 +37,5 @@
         if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); sortTable(index); }
       });
     });
-  }
-  const chart = document.querySelector('#chart');
-  if (chart) {
-    const style = document.createElement('style');
-    style.textContent = '.bar-tip{min-width:170px;max-width:220px;white-space:normal;text-align:left;padding:10px 12px;line-height:1.35}.bar-tip strong,.bar-tip b,.bar-tip span{display:block}.bar-tip strong{font-size:12px}.bar-tip b{color:#17605d;font-size:13px;margin-top:3px}.bar-tip span{border-top:1px solid #b8d4ce;margin-top:7px;padding-top:7px;color:#46635f;font-size:11px}';
-    document.head.appendChild(style);
-    const formatTips = () => chart.querySelectorAll('.bar-tip').forEach(tip => {
-      if (tip.dataset.formatted) return;
-      const parts = tip.textContent.split(' · ');
-      if (parts.length < 2) return;
-      const detail = parts.slice(2).join(' · ');
-      const definition = parts[1].toLowerCase().includes('rate') ? 'Member summits ÷ member attempts.' : '';
-      tip.innerHTML = '<strong>' + esc(parts[0]) + '</strong><b>' + esc(parts[1]) + '</b>' + (detail ? '<span>' + esc(detail) + '</span>' : '');
-      if (definition) tip.querySelector('span').textContent += ' ' + definition;
-      tip.dataset.formatted = 'true';
-    });
-    new MutationObserver(formatTips).observe(chart, { childList: true, subtree: true });
   }
 })(window);
