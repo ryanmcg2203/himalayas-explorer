@@ -63,6 +63,26 @@ test.describe('Explore archive', () => {
   });
 });
 
+test('copies the current Explore view link', async ({ page }) => {
+  await installFixtures(page);
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+  await page.goto('/index.html');
+  await page.selectOption('#peak', 'Everest');
+  await page.selectOption('#split', 'era');
+  await page.click('#copy-link');
+  await expect(page.locator('#copy-status input')).toHaveValue(/peak=Everest/);
+  await expect(page.locator('#copy-status input')).toHaveValue(/split=era/);
+});
+
+test('copies the current Compare view link', async ({ page }) => {
+  await installFixtures(page);
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+  await page.goto('/compare.html?left=EVEREST&right=K2');
+  await page.click('#copy-link');
+  await expect(page.locator('#copy-status input')).toHaveValue(/left=EVEREST/);
+  await expect(page.locator('#copy-status input')).toHaveValue(/right=K2/);
+});
+
 test('changes population on a peak record', async ({ page }) => {
   await installFixtures(page);
   await page.goto('/peak.html?peak=EVEREST');
