@@ -83,7 +83,6 @@ def build() -> None:
         html = page.read_text(encoding="utf-8")
         html = html.replace('src="common.js"', 'src="scripts/common.js"')
         html = html.replace('src="metrics.js"', 'src="scripts/metrics.js"')
-        html = html.replace('<span>all values from the local snapshot</span>', '')
         html = html.replace(
             '<nav class="site-nav">',
             '<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-navigation">Menu</button><nav class="site-nav" id="site-navigation">',
@@ -114,7 +113,6 @@ def build() -> None:
                 '<a class="active" href="people.html">People</a>',
                 '<a href="compare.html">Compare</a><a class="active" href="people.html">People</a>',
             )
-        html = html.replace(' · local derived data', '')
         (DIST / page.name).write_text(html, encoding="utf-8")
     for source_dir, output_dir in ((SRC / "styles", DIST / "styles"), (SRC / "scripts", DIST / "scripts"), (SRC / "assets", DIST)):
         if source_dir.exists():
