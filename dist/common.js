@@ -12,6 +12,7 @@
   const tableBody = document.querySelector('#table-body');
   if (tableBody) {
     const headers = [...tableBody.closest('table').querySelectorAll('thead th')];
+    if (headers.some(header => header.querySelector('button[data-sort]'))) return;
     let sortedColumn = -1;
     let sortDirection = 1;
     const sortTable = column => {

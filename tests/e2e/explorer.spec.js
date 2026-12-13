@@ -72,6 +72,116 @@ test('copies the current Explore view link', async ({ page }) => {
   await page.click('#copy-link');
   await expect(page.locator('#copy-status input')).toHaveValue(/peak=Everest/);
   await expect(page.locator('#copy-status input')).toHaveValue(/split=era/);
+  const desktopFallback = await page.locator('#copy-status input').evaluate(input => ({
+    width: input.getBoundingClientRect().width,
+    background: getComputedStyle(input).backgroundColor,
+    color: getComputedStyle(input).color,
+  }));
+  expect(desktopFallback.width).toBeGreaterThan(180);
+  expect(desktopFallback.background).toBe('rgb(7, 16, 20)');
+  expect(desktopFallback.color).toBe('rgb(237, 243, 238)');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await page.click('#copy-link');
+  const mobileFallback = await page.locator('#copy-status input').evaluate(input => ({
+    width: input.getBoundingClientRect().width,
+    right: input.getBoundingClientRect().right,
+    background: getComputedStyle(input).backgroundColor,
+  }));
+  expect(mobileFallback.width).toBeGreaterThan(260);
+  expect(mobileFallback.right).toBeLessThanOrEqual(390);
+  expect(mobileFallback.background).toBe('rgb(7, 16, 20)');
+});
+
+test('Explore uses the same table class and core styling as Compare', async ({ page }) => {
+  await installFixtures(page);
+  await page.goto('/index.html');
+  await page.click('#table-view');
+  await expect(page.locator('#table-panel')).toBeVisible();
+  await expect(page.locator('#table-panel table')).toHaveClass('table');
+  const exploreStyle = await page.locator('#table-panel table').evaluate(table => {
+    const header = table.querySelector('th');
+    const cell = table.querySelector('td');
+    return {
+      borderCollapse: getComputedStyle(table).borderCollapse,
+      fontSize: getComputedStyle(table).fontSize,
+      headerPadding: getComputedStyle(header).padding,
+      cellPadding: getComputedStyle(cell).padding,
+      headerColor: getComputedStyle(header).color,
+    };
+  });
+
+  await page.goto('/compare.html?left=EVEREST&right=K2');
+  const compareStyle = await page.locator('.detail .table').evaluate(table => {
+    const header = table.querySelector('th');
+    const cell = table.querySelector('td');
+    return {
+      borderCollapse: getComputedStyle(table).borderCollapse,
+      fontSize: getComputedStyle(table).fontSize,
+      headerPadding: getComputedStyle(header).padding,
+      cellPadding: getComputedStyle(cell).padding,
+      headerColor: getComputedStyle(header).color,
+    };
+  });
+  expect(exploreStyle).toEqual(compareStyle);
+
+  await page.goto('/index.html');
+  await page.click('#table-view');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const tableRegion = page.locator('#table-panel .explore-table-wrap');
+  await expect(tableRegion).toBeVisible();
+  await expect(page.locator('.table-scroll-note')).toBeVisible();
+  const overflow = await tableRegion.evaluate(region => ({
+    clientWidth: region.clientWidth,
+    scrollWidth: region.scrollWidth,
+    tableMinWidth: getComputedStyle(region.querySelector('table')).minWidth,
+  }));
+  expect(overflow.scrollWidth).toBeGreaterThan(overflow.clientWidth + 100);
+  expect(overflow.tableMinWidth).toBe('760px');
+  await tableRegion.focus();
+  await tableRegion.evaluate(region => { region.scrollLeft = region.scrollWidth; });
+  expect(await tableRegion.evaluate(region => region.scrollLeft)).toBeGreaterThan(0);
+  const finalColumn = await page.locator('#table-panel th:last-child').evaluate(header => header.getBoundingClientRect().right);
+  const regionBounds = await tableRegion.boundingBox();
+  expect(finalColumn).toBeLessThanOrEqual(regionBounds.x + regionBounds.width);
+});
+
+test('Explore table sorts every measure, styles the active header, and restores sort state from the URL', async ({ page }) => {
+  await installFixtures(page);
+  await page.goto('/index.html?view=table');
+  const firstPeriod = page.locator('#table-body tr:first-child td:first-child');
+  await expect(firstPeriod).toHaveText('1980');
+  await expect(page.locator('[data-sort="period"]')).toHaveAttribute('aria-sort', 'ascending');
+
+  const attempts = page.locator('[data-sort="attempts"]');
+  await attempts.click();
+  await expect(attempts).toHaveAttribute('aria-sort', 'descending');
+  await expect(firstPeriod).toHaveText('1980');
+  await expect(page).toHaveURL(/sort=attempts&direction=desc/);
+  expect(await attempts.evaluate(button => getComputedStyle(button, '::after').content)).toBe('" ↓"');
+  expect(await attempts.evaluate(button => getComputedStyle(button).textShadow)).not.toBe('none');
+
+  await page.reload();
+  await expect(page.locator('[data-sort="attempts"]')).toHaveAttribute('aria-sort', 'descending');
+  await expect(page.locator('#table-body tr:first-child td:first-child')).toHaveText('1980');
+
+  await page.locator('[data-sort="attempts"]').click();
+  await expect(page.locator('[data-sort="attempts"]')).toHaveAttribute('aria-sort', 'ascending');
+  await expect(page.locator('#table-body tr:first-child td:first-child')).toHaveText('1981');
+  await page.locator('[data-sort="summits"]').click();
+  await expect(page.locator('[data-sort="summits"]')).toHaveAttribute('aria-sort', 'descending');
+  await expect(page.locator('#table-body tr:first-child td:first-child')).toHaveText('1990');
+  await page.locator('[data-sort="rate"]').click();
+  await expect(page.locator('[data-sort="rate"]')).toHaveAttribute('aria-sort', 'descending');
+  await expect(page.locator('#table-body tr:first-child td:first-child')).toHaveText('1990');
+  await page.locator('[data-sort="deaths"]').click();
+  await expect(page.locator('[data-sort="deaths"]')).toHaveAttribute('aria-sort', 'descending');
+  await expect(page.locator('#table-body tr:first-child td:first-child')).toHaveText('2020');
+  await page.selectOption('#split', 'staff');
+  await expect(page.locator('[data-sort="period"]')).toHaveText('Group');
+  await expect(page.locator('[data-sort="attempts"]')).toHaveText('Participants');
+  await expect(page.locator('[data-sort="deaths"]')).toHaveAttribute('aria-sort', 'descending');
 });
 
 test('copies the current Compare view link', async ({ page }) => {
