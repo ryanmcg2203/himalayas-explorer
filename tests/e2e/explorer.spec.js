@@ -105,6 +105,15 @@ test('shows a useful missing-data state', async ({ page }) => {
   await expect(page.locator('#chart')).toContainText('Could not load or validate');
 });
 
+test('shows methodology from the current snapshot and hides unknown release metadata', async ({ page }) => {
+  await installFixtures(page);
+  await page.goto('/methodology.html');
+  await expect(page.locator('#coverage-years')).toHaveText('1990–2021');
+  await expect(page.locator('#archive-release-fact')).toBeHidden();
+  await expect(page.locator('.worked-example')).toContainText('3 member summits ÷ 10 member attempts = 30.0%');
+  await expect(page.locator('a[href="https://www.himalayandatabase.com/online.html"]')).toBeVisible();
+});
+
 test.describe('Mobile navigation', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
