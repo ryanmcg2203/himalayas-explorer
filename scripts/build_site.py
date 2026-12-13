@@ -86,6 +86,10 @@ def build() -> None:
         html = html.replace('value="fail">Source result: fail', 'value="fail">Tragedy recorded')
         html = html.replace('value="other">Other outcomes', 'value="other">No summit or recorded deaths')
         html = html.replace('<div class="eyebrow">Expeditions</div><h1>Explore the<br><em>expeditions.</em></h1>', '<h1>Expeditions</h1>')
+        if page.name == "peaks.html":
+            html = html.replace('for="minimum">Minimum attempts', 'for="minimum">Minimum member attempts')
+            html = html.replace('<select id="minimum"><option value="0">All</option><option value="10">10+</option>', '<select id="minimum" aria-describedby="minimum-note"><option value="0">No minimum</option><option value="10">10+</option>')
+            html = html.replace('</select></div><div class="result-note" id="result-note"', '</select><small id="minimum-note">Recorded non-hired member attempts</small></div><div class="result-note" id="result-note"', 1)
         html = html.replace(
             'Summit recorded includes disputed source records. “Source result: fail” reflects the database outcome label; deaths are shown separately and do not define that filter.',
             'Summit recorded includes disputed source records. “Tragedy recorded” means no recorded summit and at least one recorded death; “No summit or recorded deaths” means neither is recorded.',
