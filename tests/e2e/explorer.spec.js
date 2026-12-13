@@ -72,6 +72,59 @@ test('copies the current Explore view link', async ({ page }) => {
   await page.click('#copy-link');
   await expect(page.locator('#copy-status input')).toHaveValue(/peak=Everest/);
   await expect(page.locator('#copy-status input')).toHaveValue(/split=era/);
+  const desktopFallback = await page.locator('#copy-status input').evaluate(input => ({
+    width: input.getBoundingClientRect().width,
+    background: getComputedStyle(input).backgroundColor,
+    color: getComputedStyle(input).color,
+  }));
+  expect(desktopFallback.width).toBeGreaterThan(180);
+  expect(desktopFallback.background).toBe('rgb(7, 16, 20)');
+  expect(desktopFallback.color).toBe('rgb(237, 243, 238)');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await page.click('#copy-link');
+  const mobileFallback = await page.locator('#copy-status input').evaluate(input => ({
+    width: input.getBoundingClientRect().width,
+    right: input.getBoundingClientRect().right,
+    background: getComputedStyle(input).backgroundColor,
+  }));
+  expect(mobileFallback.width).toBeGreaterThan(260);
+  expect(mobileFallback.right).toBeLessThanOrEqual(390);
+  expect(mobileFallback.background).toBe('rgb(7, 16, 20)');
+});
+
+test('Explore uses the same table class and core styling as Compare', async ({ page }) => {
+  await installFixtures(page);
+  await page.goto('/index.html');
+  await page.click('#table-view');
+  await expect(page.locator('#table-panel')).toBeVisible();
+  await expect(page.locator('#table-panel table')).toHaveClass('table');
+  const exploreStyle = await page.locator('#table-panel table').evaluate(table => {
+    const header = table.querySelector('th');
+    const cell = table.querySelector('td');
+    return {
+      borderCollapse: getComputedStyle(table).borderCollapse,
+      fontSize: getComputedStyle(table).fontSize,
+      headerPadding: getComputedStyle(header).padding,
+      cellPadding: getComputedStyle(cell).padding,
+      headerColor: getComputedStyle(header).color,
+    };
+  });
+
+  await page.goto('/compare.html?left=EVEREST&right=K2');
+  const compareStyle = await page.locator('.detail .table').evaluate(table => {
+    const header = table.querySelector('th');
+    const cell = table.querySelector('td');
+    return {
+      borderCollapse: getComputedStyle(table).borderCollapse,
+      fontSize: getComputedStyle(table).fontSize,
+      headerPadding: getComputedStyle(header).padding,
+      cellPadding: getComputedStyle(cell).padding,
+      headerColor: getComputedStyle(header).color,
+    };
+  });
+  expect(exploreStyle).toEqual(compareStyle);
 });
 
 test('copies the current Compare view link', async ({ page }) => {
