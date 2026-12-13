@@ -125,6 +125,26 @@ test('Explore uses the same table class and core styling as Compare', async ({ p
     };
   });
   expect(exploreStyle).toEqual(compareStyle);
+
+  await page.goto('/index.html');
+  await page.click('#table-view');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const tableRegion = page.locator('#table-panel .explore-table-wrap');
+  await expect(tableRegion).toBeVisible();
+  await expect(page.locator('.table-scroll-note')).toBeVisible();
+  const overflow = await tableRegion.evaluate(region => ({
+    clientWidth: region.clientWidth,
+    scrollWidth: region.scrollWidth,
+    tableMinWidth: getComputedStyle(region.querySelector('table')).minWidth,
+  }));
+  expect(overflow.scrollWidth).toBeGreaterThan(overflow.clientWidth + 100);
+  expect(overflow.tableMinWidth).toBe('760px');
+  await tableRegion.focus();
+  await tableRegion.evaluate(region => { region.scrollLeft = region.scrollWidth; });
+  expect(await tableRegion.evaluate(region => region.scrollLeft)).toBeGreaterThan(0);
+  const finalColumn = await page.locator('#table-panel th:last-child').evaluate(header => header.getBoundingClientRect().right);
+  const regionBounds = await tableRegion.boundingBox();
+  expect(finalColumn).toBeLessThanOrEqual(regionBounds.x + regionBounds.width);
 });
 
 test('copies the current Compare view link', async ({ page }) => {
