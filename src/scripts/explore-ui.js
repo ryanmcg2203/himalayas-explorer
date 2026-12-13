@@ -14,7 +14,7 @@
     if (!caption) return;
     const text = caption.textContent;
     if (text.includes('One bar represents one expedition.')) {
-      caption.innerHTML = caption.innerHTML.replace('One bar represents one expedition.', 'A bar may represent multiple expeditions.');
+      caption.innerHTML = caption.innerHTML.replace('One bar represents one expedition.', '');
     }
   }
 
