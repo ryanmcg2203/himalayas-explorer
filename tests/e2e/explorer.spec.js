@@ -83,6 +83,26 @@ test('copies the current Compare view link', async ({ page }) => {
   await expect(page.locator('#copy-status input')).toHaveValue(/right=K2/);
 });
 
+test('compares inclusive periods with weighted rates and restored URL state', async ({ page }) => {
+  await installFixtures(page);
+  await page.goto('/compare.html');
+  await page.click('#periods-mode');
+  await page.selectOption('#period-peak', 'EVEREST');
+  await page.selectOption('#period-population', 'members');
+  await page.fill('#period-a-start', '1990');
+  await page.fill('#period-a-end', '1999');
+  await page.fill('#period-b-start', '2000');
+  await page.fill('#period-b-end', '2020');
+  await page.locator('#period-b-end').press('Tab');
+  await expect(page.locator('#period-comparison')).toContainText('1990–1999');
+  await expect(page.locator('#period-comparison')).toContainText('2000–2020');
+  await expect(page.locator('#period-comparison')).toContainText('20.0%');
+  await expect(page.locator('#period-comparison a[href*="year_from=1990"]')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('#periods-mode')).toHaveClass(/active/);
+  await expect(page.locator('#period-peak')).toHaveValue('EVEREST');
+});
+
 test('changes population on a peak record', async ({ page }) => {
   await installFixtures(page);
   await page.goto('/peak.html?peak=EVEREST');
