@@ -7,6 +7,16 @@ expeditions, peaks, people, and member records. The product should feel like a
 carefully maintained independent archive: quiet visual design, high
 information density, clear definitions, and trustworthy interaction states.
 
+## Product principles
+
+- Prioritise exploration, discoverability, and historical accuracy.
+- Give aggregates a route to their underlying records wherever practical.
+- Preserve filters and navigation context when moving between pages.
+- Make analytical views shareable through URL parameters.
+- Borrow useful interaction patterns from established data products such as
+  Our World in Data, FBref, ProCyclingStats, and Stathead while retaining this
+  project's visual identity.
+
 ## Source of truth
 
 - Make reader-facing copy and markup changes in `src/pages/`.
@@ -32,6 +42,28 @@ information density, clear definitions, and trustworthy interaction states.
 - If a label or definition is data-derived, prefer fixing it in the dbt model
   or export contract. If a UI display needs a stable interpretation, make that
   mapping explicit in the page renderer rather than silently rewriting HTML.
+
+## Data integrity
+
+- Define the grain of every new dataset and metric explicitly.
+- Distinguish expeditions, participant rows, unique people, and summits.
+- Calculate aggregate rates from summed numerators and denominators.
+- Never silently convert missing values to zero.
+- Preserve disputed ascents and provisional identity classifications.
+- Exclude synthetic and easter-egg records from analytical calculations.
+- Verify new metrics against existing source totals.
+- Document changes to metric definitions and data contracts.
+- Add dbt tests for new models and material business rules.
+
+## Architecture
+
+- Prefer extending the existing DuckDB, dbt, and static frontend.
+- Keep reusable business logic in the data transformation layer.
+- Avoid duplicating metric calculations across pages.
+- Avoid global monkey patches and unnecessary runtime DOM manipulation.
+- Keep new data exports backwards-compatible where practical.
+- Consider download size and browser memory before adding datasets.
+- Avoid introducing dependencies without a clear benefit.
 
 ## UI direction
 
@@ -88,6 +120,28 @@ mobile width. Verify at minimum:
 - loading, empty, and error states remain intelligible.
 
 Do not treat a successful build as proof that the browser behavior works.
+
+For data or metric changes, also run the relevant dbt models and tests, check
+zero-denominator and missing-value behavior, and reconcile chart, table, and
+summary values against synthetic fixtures and existing source totals.
+
+## Git and parallel development
+
+- Use separate branches and worktrees for independent issues.
+- Inspect existing work and open PRs before starting implementation.
+- Avoid concurrent changes to shared files where practical.
+- Never overwrite unrelated or uncommitted changes.
+- Keep writable DuckDB databases isolated between worktrees.
+- Reference the relevant GitHub issue in each PR when one exists.
+- Never merge or deploy without explicit user instruction.
+
+## Regression testing
+
+- Add a regression test for every fixed bug.
+- Add automated browser coverage for critical user journeys when practical.
+- Test missing data, zero denominators, and empty selections.
+- Test direct URL navigation, refresh, and browser history.
+- Use synthetic fixtures for automated tests.
 
 ## Pull requests
 
