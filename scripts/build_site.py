@@ -101,10 +101,12 @@ def build() -> None:
             f'<link rel="stylesheet" href="styles/{page.stem}.css"><link rel="stylesheet" href="styles/base.css">',
         )
         if page.name == "index.html":
+            html = html.replace('All peaks · 1905–2025', 'All peaks · loading data…')
             html = html.replace(
                 '<script src="scripts/index.js"></script>',
                 '<script src="scripts/index.js"></script><script src="scripts/season-order.js"></script>',
             )
+            html = html.replace('</body>', '<script src="scripts/explore-chart.js"></script>\n</body>')
         if page.name == "peaks.html":
             html = html.replace(
                 '<script src="scripts/peaks.js"></script>',
