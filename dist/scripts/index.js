@@ -1,12 +1,138 @@
-let expeditions=[];let eightK=new Set();const $=s=>document.querySelector(s),metrics=window.HimalayasMetrics,fmt=n=>Number(n||0).toLocaleString();
-const is8000=x=>eightK.has(x.mountain),memberSummits=x=>metrics.modeMetrics(x,'members').summits,memberAttempts=x=>metrics.modeMetrics(x,'members').attempts,memberDeaths=x=>metrics.modeMetrics(x,'members').deaths,hiredStaff=x=>metrics.modeMetrics(x,'hired').attempts,hiredSummits=x=>metrics.modeMetrics(x,'hired').summits,hiredDeaths=x=>metrics.modeMetrics(x,'hired').deaths,eraOrder=['early','expeditionary','transitional','commercial'],eraLabel={early:'Early exploration',expeditionary:'Expeditionary',transitional:'Transitional',commercial:'Commercial'};
-function fillPeaks(){[...new Set(expeditions.map(x=>x.mountain))].sort().forEach(name=>{const o=document.createElement('option');o.value=name;o.textContent=name;$('#peak').appendChild(o)})}
-function selected(){const p=$('#peak').value;return expeditions.filter(x=>p==='all'||(p==='8000ers'?is8000(x):x.mountain===p))}
-function groupData(data){const split=$('#split').value,g={};data.forEach(x=>{let key=x.year,label=String(x.year);if(split==='decade'){key=Math.floor(x.year/10)*10;label=key+'s'}if(split==='era'){key=x.era||'unknown';label=eraLabel[key]||'Unknown era'}if(split==='season'){key=x.season||0;label=HimalayasCommon.seasonLabel(key)}if(split==='oxygen'){key=x.oxygen===true?'Yes':x.oxygen===false?'No':'Unknown';label=HimalayasCommon.oxygenLabel(x.oxygen)}if(split==='staff'){const z=g.members||(g.members={key:'members',label:'Members',attempts:0,summits:0,deaths:0,memberAttempts:0});z.attempts+=memberAttempts(x);z.summits+=memberSummits(x);z.deaths+=memberDeaths(x);z.memberAttempts+=memberAttempts(x);return}const z=g[key]||(g[key]={key,label,attempts:0,summits:0,deaths:0,memberAttempts:0});z.attempts++;z.summits+=memberSummits(x);z.deaths+=memberDeaths(x);z.memberAttempts+=memberAttempts(x)});if(split==='staff')g.hired={key:'hired',label:'Hired/support',attempts:data.reduce((a,x)=>a+hiredStaff(x),0),summits:data.reduce((a,x)=>a+hiredSummits(x),0),deaths:data.reduce((a,x)=>a+hiredDeaths(x),0),memberAttempts:data.reduce((a,x)=>a+hiredStaff(x),0)};if(split==='year'&&data.length){const min=Math.min(...data.map(x=>x.year)),max=Math.max(...data.map(x=>x.year));for(let year=min;year<=max;year++)if(!g[year])g[year]={key:year,label:String(year),attempts:0,summits:0,deaths:0,memberAttempts:0}}return Object.values(g).sort((a,b)=>split==='era'?eraOrder.indexOf(a.key)-eraOrder.indexOf(b.key):typeof a.key==='number'?a.key-b.key:a.label.localeCompare(b.label))}
-function value(g){const m=$('#metric').value;return m==='attempts'?g.attempts:m==='summits'?g.summits:m==='deaths'?g.deaths:g.memberAttempts?g.summits/g.memberAttempts*100:null}
-function metricName(){const split=$('#split').value,metric=$('#metric').value;if(split==='staff')return metric==='attempts'?'Participants':metric==='summits'?'Summits':metric==='rate'?'Summit rate':'Deaths';return {attempts:'Expeditions',summits:'Member summits',rate:'Member summit rate',deaths:'Member deaths'}[metric]}
-function niceStep(target){const exponent=Math.floor(Math.log10(Math.max(target,.0001))),base=target/10**exponent;return (base<=1?1:base<=2?2:base<=5?5:10)*10**exponent}
-function renderChart(groups){const chart=$('#chart'),metric=$('#metric').value,split=$('#split').value,peak=$('#peak').value,isRate=metric==='rate',numeric=split==='year'||split==='decade';chart.innerHTML='';chart.setAttribute('aria-label',metricName()+' by '+split+' for '+(peak==='all'?'all peaks':peak));const plotted=groups.filter(g=>value(g)!==null);if(!plotted.length){chart.innerHTML='<div class="empty">No expeditions match this selection.</div>';return}const rawMax=Math.max(1,...plotted.map(value)),step=isRate?25:Math.max(1,niceStep(rawMax/4)),max=isRate?100:Math.ceil(rawMax/step)*step,rows=plotted.map(g=>({...g,_value:value(g)})),hrefFor=g=>{const suffix=peak==='8000ers'?'&peak_group=8000ers':peak!=='all'?'&peak='+encodeURIComponent(peak):'';return numeric?'expeditions.html?'+(split==='year'?'year=':'decade=')+encodeURIComponent(g.key)+suffix:null},tooltipFor=g=>{const detail=isRate?fmt(g.summits)+' summits / '+fmt(g.memberAttempts)+' participants':fmt(g.attempts)+' '+(split==='staff'?'participants':'expeditions');return g.label+' · '+metricName()+': '+(isRate?g._value.toFixed(1)+'%':fmt(g._value))+' · '+detail+(hrefFor(g)?' · Click to explore →':'')},mark=numeric?Plot.rectY(rows,{x:'key',y:'_value',interval:split==='year'?1:10,fill:'#9de7e0',fillOpacity:g=>isRate&&g.memberAttempts<5?.58:1,href:hrefFor,title:tooltipFor,ariaLabel:tooltipFor}):Plot.barY(rows,{x:'label',y:'_value',fill:'#9de7e0',fillOpacity:g=>isRate&&g.memberAttempts<5?.58:1,href:hrefFor,title:tooltipFor,ariaLabel:tooltipFor});const plot=Plot.plot({width:Math.max(chart.clientWidth,680),height:290,marginTop:12,marginRight:12,marginBottom:numeric?34:34,marginLeft:53,style:{background:'transparent',color:'#91a7a6',fontSize:'10px'},x:{label:null,tickFormat:numeric?d=>String(d):undefined,ticks:numeric?7:undefined},y:{label:null,domain:[0,max],grid:true,tickFormat:isRate?d=>d+'%':d=>fmt(d)},marks:[mark,Plot.ruleY([0],{stroke:'#263b40'})]});chart.appendChild(plot);const tip=document.createElement('div');tip.className='plot-tip';tip.hidden=true;chart.appendChild(tip);const showTip=(event,rect)=>{const title=rect?.querySelector('title')?.textContent||rect?.getAttribute('aria-label');if(!title)return;const parts=title.split(' · '),detail=parts.slice(2).join(' · '),definition=parts[1]?.toLowerCase().includes('rate')?'Member summits ÷ member attempts.':'';tip.innerHTML='<strong>'+HimalayasCommon.esc(parts[0])+'</strong><b>'+HimalayasCommon.esc(parts[1]||'')+'</b>'+(detail?'<span>'+HimalayasCommon.esc(detail)+(definition?' '+definition:'')+'</span>':'');tip.hidden=false;const box=chart.getBoundingClientRect(),r=rect.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(chart.clientWidth-228,r.left-box.left+r.width/2))+'px';tip.style.top=Math.max(8,r.top-box.top-tip.offsetHeight-8)+'px'};plot.querySelectorAll('rect').forEach(rect=>{rect.tabIndex=0;rect.addEventListener('pointerenter',event=>showTip(event,rect));rect.addEventListener('focus',event=>showTip(event,rect));rect.addEventListener('pointerleave',()=>{tip.hidden=true});rect.addEventListener('blur',()=>{tip.hidden=true})});}
-function renderTable(groups){$('#table-body').innerHTML=groups.map(g=>'<tr><td>'+g.label+'</td><td>'+fmt(g.attempts)+'</td><td>'+fmt(g.summits)+'</td><td>'+(g.memberAttempts?(g.summits/g.memberAttempts*100).toFixed(1)+'% (n='+fmt(g.memberAttempts)+')':'-')+'</td><td>'+fmt(g.deaths)+'</td></tr>').join('')}
-function render(){const data=selected(),groups=groupData(data),peak=$('#peak').value,metric=$('#metric').value,split=$('#split').value;$('#chart-title').textContent=metricName()+' by '+({year:'year',decade:'decade',era:'era',season:'season',oxygen:'oxygen use',staff:'staff category'}[split]);$('#chart-subtitle').textContent=(peak==='all'?'All peaks':peak==='8000ers'?'All 8000ers in database':peak)+' · '+(data.length?Math.min(...data.map(x=>x.year))+'–'+Math.max(...data.map(x=>x.year)):'no records');$('#caption').innerHTML=split==='staff'?(metric==='rate'?'<strong>Summit rate = summits / participants.</strong> Members and hired/support staff are shown separately.':metric==='summits'?'<strong>Summits by staff category.</strong> Members and hired/support staff are shown separately.':metric==='deaths'?'<strong>Deaths by staff category.</strong> Member and hired deaths are shown separately.':'<strong>Participants by staff category.</strong> Member and hired/support participants are shown separately.'):(metric==='rate'?'<strong>Member summit rate = member summits / member attempts.</strong> Member attempts exclude hired staff. Blank years had no member attempts; faded bars have fewer than 5 attempts.':metric==='summits'?'<strong>Member summits.</strong> One expedition can contribute multiple summits.':metric==='deaths'?'<strong>Member deaths.</strong> Hired staff are excluded from this headline measure.':'<strong>Expeditions.</strong> One bar represents one expedition.');renderChart(groups);renderTable(groups);$('#sum-attempts').textContent=fmt(data.length);$('#sum-summits').textContent=fmt(data.reduce((a,x)=>a+memberSummits(x),0));$('#sum-deaths').textContent=fmt(data.reduce((a,x)=>a+memberDeaths(x),0));const attempts=data.reduce((a,x)=>a+memberAttempts(x),0),summits=data.reduce((a,x)=>a+memberSummits(x),0);$('#sum-rate').textContent=attempts?(summits/attempts*100).toFixed(1)+'%':'-'}
-['peak','metric','split'].forEach(id=>$('#'+id).addEventListener('change',render));$('#chart-view').onclick=()=>{$('#chart-view').classList.add('active');$('#chart-view').setAttribute('aria-pressed','true');$('#table-view').classList.remove('active');$('#table-view').setAttribute('aria-pressed','false');$('#chart-panel').style.display='block';$('#table-panel').style.display='none'};$('#table-view').onclick=()=>{$('#table-view').classList.add('active');$('#table-view').setAttribute('aria-pressed','true');$('#chart-view').classList.remove('active');$('#chart-view').setAttribute('aria-pressed','false');$('#chart-panel').style.display='none';$('#table-panel').style.display='block'};Promise.all([fetch('expeditions.json'),fetch('peaks.json'),fetch('site_meta.json')]).then(async rs=>{if(rs.some(r=>!r.ok))throw Error();return Promise.all(rs.map(r=>r.json()))}).then(([data,peaks,meta])=>{metrics.assertExpeditions(data);expeditions=data;eightK=new Set(peaks.filter(p=>Number(p.heightM)>=8000).map(p=>p.name));$('#peak-count').textContent=fmt(meta.peakCount);$('#expedition-count').textContent=fmt(meta.expeditionCount);$('#coverage').textContent=meta.coverageStart+'–'+meta.coverageEnd;$('#member-row-count').textContent=fmt(meta.memberRowCount);fillPeaks();try{render()}catch(error){console.error(error);$('#chart').innerHTML='<div class="empty">The chart could not render. Check the browser console.</div>'}}).catch(error=>{console.error(error);$('#chart').innerHTML='<div class="empty">Could not load or validate the built site data. Run scripts/build_data.py, dbt build, and scripts/export_site_data.py.</div>'});
+let expeditions = [];
+let eightK = new Set();
+const $ = selector => document.querySelector(selector);
+const metrics = window.HimalayasMetrics;
+const fmt = value => Number(value || 0).toLocaleString();
+const memberSummits = row => metrics.modeMetrics(row, 'members').summits;
+const memberAttempts = row => metrics.modeMetrics(row, 'members').attempts;
+const memberDeaths = row => metrics.modeMetrics(row, 'members').deaths;
+const hiredStaff = row => metrics.modeMetrics(row, 'hired').attempts;
+const hiredSummits = row => metrics.modeMetrics(row, 'hired').summits;
+const hiredDeaths = row => metrics.modeMetrics(row, 'hired').deaths;
+const eraOrder = ['early', 'expeditionary', 'transitional', 'commercial'];
+const eraLabel = { early: 'Early exploration', expeditionary: 'Expeditionary', transitional: 'Transitional', commercial: 'Commercial' };
+
+const is8000 = row => eightK.has(row.mountain);
+
+function fillPeaks() {
+  [...new Set(expeditions.map(row => row.mountain))].sort().forEach(name => {
+    const option = document.createElement('option');
+    option.value = name;
+    option.textContent = name;
+    $('#peak').appendChild(option);
+  });
+}
+
+function selected() {
+  const peak = $('#peak').value;
+  return expeditions.filter(row => peak === 'all' || (peak === '8000ers' ? is8000(row) : row.mountain === peak));
+}
+
+function groupData(data) {
+  const split = $('#split').value;
+  const groups = {};
+  data.forEach(row => {
+    let key = row.year;
+    let label = String(row.year);
+    if (split === 'decade') { key = Math.floor(row.year / 10) * 10; label = `${key}s`; }
+    if (split === 'era') { key = row.era || 'unknown'; label = eraLabel[key] || 'Unknown era'; }
+    if (split === 'season') { key = row.season || 0; label = HimalayasCommon.seasonLabel(key); }
+    if (split === 'oxygen') { key = row.oxygen === true ? 'Yes' : row.oxygen === false ? 'No' : 'Unknown'; label = HimalayasCommon.oxygenLabel(row.oxygen); }
+    if (split === 'staff') {
+      const group = groups.members || (groups.members = { key: 'members', label: 'Members', attempts: 0, summits: 0, deaths: 0, memberAttempts: 0 });
+      group.attempts += memberAttempts(row); group.summits += memberSummits(row); group.deaths += memberDeaths(row); group.memberAttempts += memberAttempts(row);
+      return;
+    }
+    const group = groups[key] || (groups[key] = { key, label, attempts: 0, summits: 0, deaths: 0, memberAttempts: 0 });
+    group.attempts++; group.summits += memberSummits(row); group.deaths += memberDeaths(row); group.memberAttempts += memberAttempts(row);
+  });
+  if (split === 'staff') groups.hired = { key: 'hired', label: 'Hired/support', attempts: data.reduce((sum, row) => sum + hiredStaff(row), 0), summits: data.reduce((sum, row) => sum + hiredSummits(row), 0), deaths: data.reduce((sum, row) => sum + hiredDeaths(row), 0), memberAttempts: data.reduce((sum, row) => sum + hiredStaff(row), 0) };
+  if (split === 'year' && data.length) {
+    const min = Math.min(...data.map(row => row.year));
+    const max = Math.max(...data.map(row => row.year));
+    for (let year = min; year <= max; year++) if (!groups[year]) groups[year] = { key: year, label: String(year), attempts: 0, summits: 0, deaths: 0, memberAttempts: 0 };
+  }
+  return Object.values(groups).sort((a, b) => split === 'era' ? eraOrder.indexOf(a.key) - eraOrder.indexOf(b.key) : typeof a.key === 'number' ? a.key - b.key : a.label.localeCompare(b.label));
+}
+
+function value(group) {
+  const metric = $('#metric').value;
+  return metric === 'attempts' ? group.attempts : metric === 'summits' ? group.summits : metric === 'deaths' ? group.deaths : group.memberAttempts ? group.summits / group.memberAttempts * 100 : null;
+}
+
+function metricName() {
+  const split = $('#split').value;
+  const metric = $('#metric').value;
+  if (split === 'staff') return { attempts: 'Participants', summits: 'Summits', rate: 'Summit rate', deaths: 'Deaths' }[metric];
+  return { attempts: 'Expeditions', summits: 'Member summits', rate: 'Member summit rate', deaths: 'Member deaths' }[metric];
+}
+
+function niceStep(target) {
+  const exponent = Math.floor(Math.log10(Math.max(target, .0001)));
+  const base = target / 10 ** exponent;
+  return (base <= 1 ? 1 : base <= 2 ? 2 : base <= 5 ? 5 : 10) * 10 ** exponent;
+}
+
+function renderChart(groups) {
+  const chart = $('#chart');
+  const metric = $('#metric').value;
+  const split = $('#split').value;
+  const peak = $('#peak').value;
+  const isRate = metric === 'rate';
+  const numeric = split === 'year' || split === 'decade';
+  chart.innerHTML = '';
+  chart.setAttribute('aria-label', `${metricName()} by ${split} for ${peak === 'all' ? 'all peaks' : peak}`);
+  const plotted = groups.filter(group => value(group) !== null);
+  if (!plotted.length) { chart.innerHTML = '<div class="empty">No expeditions match this selection.</div>'; return; }
+  const rawMax = Math.max(1, ...plotted.map(value));
+  const step = isRate ? 25 : Math.max(1, niceStep(rawMax / 4));
+  const max = isRate ? 100 : Math.ceil(rawMax / step) * step;
+  const rows = plotted.map(group => ({ ...group, _value: value(group) }));
+  const hrefFor = group => {
+    const suffix = peak === '8000ers' ? '&peak_group=8000ers' : peak !== 'all' ? `&peak=${encodeURIComponent(peak)}` : '';
+    return numeric ? `expeditions.html?${split === 'year' ? 'year=' : 'decade='}${encodeURIComponent(group.key)}${suffix}` : null;
+  };
+  const tooltipFor = group => {
+    const detail = isRate ? `${fmt(group.summits)} summits / ${fmt(group.memberAttempts)} participants` : `${fmt(group.attempts)} ${split === 'staff' ? 'participants' : 'expeditions'}`;
+    return `${group.label} · ${metricName()}: ${isRate ? group._value.toFixed(1) + '%' : fmt(group._value)} · ${detail}${hrefFor(group) ? ' · Click to explore →' : ''}`;
+  };
+  const mark = numeric ? Plot.rectY(rows, { x: 'key', y: '_value', interval: split === 'year' ? 1 : 10, fill: '#9de7e0', fillOpacity: group => isRate && group.memberAttempts < 5 ? .58 : 1, href: hrefFor, title: tooltipFor, ariaLabel: tooltipFor }) : Plot.barY(rows, { x: 'label', y: '_value', fill: '#9de7e0', fillOpacity: group => isRate && group.memberAttempts < 5 ? .58 : 1, href: hrefFor, title: tooltipFor, ariaLabel: tooltipFor });
+  const plot = Plot.plot({ width: Math.max(chart.clientWidth, 680), height: 290, marginTop: 12, marginRight: 12, marginBottom: 34, marginLeft: 53, style: { background: 'transparent', color: '#91a7a6', fontSize: '10px' }, x: { label: null, tickFormat: numeric ? value => String(value) : undefined, ticks: numeric ? 7 : undefined }, y: { label: null, domain: [0, max], grid: true, tickFormat: isRate ? value => value + '%' : value => fmt(value) }, marks: [mark, Plot.ruleY([0], { stroke: '#263b40' })] });
+  chart.appendChild(plot);
+  const tip = document.createElement('div'); tip.className = 'plot-tip'; tip.hidden = true; chart.appendChild(tip);
+  const showTip = (event, rect) => { const title = rect?.querySelector('title')?.textContent || rect?.getAttribute('aria-label'); if (!title) return; const parts = title.split(' · '); const detail = parts.slice(2).join(' · '); tip.innerHTML = `<strong>${HimalayasCommon.esc(parts[0])}</strong><b>${HimalayasCommon.esc(parts[1] || '')}</b>${detail ? `<span>${HimalayasCommon.esc(detail)}${parts[1]?.toLowerCase().includes('rate') ? ' Member summits ÷ member attempts.' : ''}</span>` : ''}`; tip.hidden = false; const box = chart.getBoundingClientRect(); const rectBox = rect.getBoundingClientRect(); tip.style.left = Math.max(8, Math.min(chart.clientWidth - 228, rectBox.left - box.left + rectBox.width / 2)) + 'px'; tip.style.top = Math.max(8, rectBox.top - box.top - tip.offsetHeight - 8) + 'px'; };
+  plot.querySelectorAll('rect').forEach(rect => { rect.tabIndex = 0; rect.addEventListener('pointerenter', event => showTip(event, rect)); rect.addEventListener('focus', event => showTip(event, rect)); rect.addEventListener('pointerleave', () => { tip.hidden = true; }); rect.addEventListener('blur', () => { tip.hidden = true; }); });
+}
+
+function renderTable(groups) { $('#table-body').innerHTML = groups.map(group => `<tr><td>${group.label}</td><td>${fmt(group.attempts)}</td><td>${fmt(group.summits)}</td><td>${group.memberAttempts ? (group.summits / group.memberAttempts * 100).toFixed(1) + '% (n=' + fmt(group.memberAttempts) + ')' : '-'}</td><td>${fmt(group.deaths)}</td></tr>`).join(''); }
+
+function render() {
+  const data = selected();
+  const groups = groupData(data);
+  const peak = $('#peak').value;
+  const metric = $('#metric').value;
+  const split = $('#split').value;
+  const splitLabel = { year: 'year', decade: 'decade', era: 'era', season: 'season', oxygen: 'oxygen use', staff: 'staff category' }[split];
+  $('#chart-title').textContent = `${metricName()} by ${splitLabel}`;
+  $('#chart-subtitle').textContent = `${peak === 'all' ? 'All peaks' : peak === '8000ers' ? 'All 8000ers in database' : peak} · ${data.length ? Math.min(...data.map(row => row.year)) + '–' + Math.max(...data.map(row => row.year)) : 'no records'}`;
+  $('#caption').innerHTML = split === 'staff'
+    ? `<strong>${metricName()} by staff category.</strong> Members and hired/support staff are shown separately.`
+    : metric === 'rate'
+      ? '<strong>Member summit rate = member summits / member attempts.</strong> Faded bars have fewer than 5 attempts.'
+      : metric === 'summits'
+        ? '<strong>Member summits.</strong> One expedition can contribute multiple summits.'
+        : metric === 'deaths' ? '<strong>Member deaths.</strong> Hired staff are excluded.' : '';
+  renderChart(groups); renderTable(groups);
+  $('#sum-attempts').textContent = fmt(data.length);
+  $('#sum-summits').textContent = fmt(data.reduce((sum, row) => sum + memberSummits(row), 0));
+  $('#sum-deaths').textContent = fmt(data.reduce((sum, row) => sum + memberDeaths(row), 0));
+  const attempts = data.reduce((sum, row) => sum + memberAttempts(row), 0);
+  const summits = data.reduce((sum, row) => sum + memberSummits(row), 0);
+  $('#sum-rate').textContent = attempts ? (summits / attempts * 100).toFixed(1) + '%' : '-';
+}
+
+['peak', 'metric', 'split'].forEach(id => $('#' + id).addEventListener('change', render));
+$('#chart-view').onclick = () => { $('#chart-view').classList.add('active'); $('#table-view').classList.remove('active'); $('#chart-view').setAttribute('aria-pressed', 'true'); $('#table-view').setAttribute('aria-pressed', 'false'); $('#chart-panel').style.display = 'block'; $('#table-panel').style.display = 'none'; };
+$('#table-view').onclick = () => { $('#table-view').classList.add('active'); $('#chart-view').classList.remove('active'); $('#table-view').setAttribute('aria-pressed', 'true'); $('#chart-view').setAttribute('aria-pressed', 'false'); $('#chart-panel').style.display = 'none'; $('#table-panel').style.display = 'block'; };
+
+Promise.all([fetch('expeditions.json'), fetch('peaks.json'), fetch('site_meta.json')]).then(async responses => { if (responses.some(response => !response.ok)) throw Error(); return Promise.all(responses.map(response => response.json())); }).then(([data, peaks, meta]) => { metrics.assertExpeditions(data); expeditions = data; eightK = new Set(peaks.filter(peak => Number(peak.heightM) >= 8000).map(peak => peak.name)); $('#peak-count').textContent = fmt(meta.peakCount); $('#expedition-count').textContent = fmt(meta.expeditionCount); $('#coverage').textContent = meta.coverageStart + '–' + meta.coverageEnd; $('#member-row-count').textContent = fmt(meta.memberRowCount); fillPeaks(); try { render(); } catch (error) { console.error(error); $('#chart').innerHTML = '<div class="empty">The chart could not render. Check the browser console.</div>'; } }).catch(error => { console.error(error); $('#chart').innerHTML = '<div class="empty">Could not load or validate the built site data.</div>'; });
