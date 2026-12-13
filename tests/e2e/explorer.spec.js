@@ -103,6 +103,64 @@ test('compares inclusive periods with weighted rates and restored URL state', as
   await expect(page.locator('#period-peak')).toHaveValue('EVEREST');
 });
 
+test('period mode keeps URL state in sync, validates ranges, and hides inactive controls', async ({ page }) => {
+  await installFixtures(page);
+  await page.goto('/compare.html?left=EVEREST&right=K2');
+  await page.click('#periods-mode');
+  await page.selectOption('#period-peak', 'EVEREST');
+  await page.selectOption('#period-population', 'hired');
+  await page.fill('#period-a-start', '1990');
+  await page.fill('#period-a-end', '1989');
+  await expect(page.locator('#period-comparison')).toContainText('must start on or before');
+  await expect(page.locator('#left-peak')).toBeHidden();
+  await expect(page.locator('#period-peak')).toBeVisible();
+  await page.fill('#period-a-end', '1999');
+  await expect(page).toHaveURL(/mode=periods.*population=hired.*a_start=1990.*a_end=1999/);
+  await page.reload();
+  await expect(page.locator('#period-population')).toHaveValue('hired');
+  await expect(page.locator('#period-a-start')).toHaveValue('1990');
+  await page.click('#peaks-mode');
+  await expect(page.locator('#period-peak')).toBeHidden();
+  await expect(page.locator('#left-peak')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#periods-mode')).toHaveClass(/active/);
+  await expect(page.locator('#period-peak')).toBeVisible();
+});
+
+test('Compare selectors stay usable and copied period links retain every selection', async ({ page }) => {
+  await installFixtures(page);
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+  await page.setViewportSize({ width: 1348, height: 900 });
+  await page.goto('/compare.html?left=EVEREST&right=K2');
+  for (const selector of ['#left-peak', '#right-peak']) {
+    const dimensions = await page.locator(selector).evaluate(element => ({ width: element.getBoundingClientRect().width, scrollWidth: element.scrollWidth }));
+    expect(dimensions.width).toBeGreaterThan(180);
+    expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.width + 2);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const selector of ['#left-peak', '#right-peak']) {
+    const dimensions = await page.locator(selector).evaluate(element => ({ width: element.getBoundingClientRect().width, scrollWidth: element.scrollWidth }));
+    expect(dimensions.width).toBeGreaterThan(260);
+    expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.width + 2);
+  }
+  await page.click('#periods-mode');
+  await page.selectOption('#period-peak', 'EVEREST');
+  await page.selectOption('#period-population', 'hired');
+  await page.fill('#period-a-start', '1990');
+  await page.fill('#period-a-end', '1999');
+  await page.fill('#period-b-start', '2000');
+  await page.fill('#period-b-end', '2020');
+  await page.click('#copy-link');
+  const copied = new URL(await page.locator('#copy-status input').inputValue());
+  expect(copied.searchParams.get('mode')).toBe('periods');
+  expect(copied.searchParams.get('peak')).toBe('EVEREST');
+  expect(copied.searchParams.get('population')).toBe('hired');
+  expect(copied.searchParams.get('a_start')).toBe('1990');
+  expect(copied.searchParams.get('a_end')).toBe('1999');
+  expect(copied.searchParams.get('b_start')).toBe('2000');
+  expect(copied.searchParams.get('b_end')).toBe('2020');
+});
+
 test('changes population on a peak record', async ({ page }) => {
   await installFixtures(page);
   await page.goto('/peak.html?peak=EVEREST');
