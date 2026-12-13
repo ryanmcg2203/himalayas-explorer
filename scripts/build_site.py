@@ -83,7 +83,6 @@ def build() -> None:
         html = page.read_text(encoding="utf-8")
         html = html.replace('src="common.js"', 'src="scripts/common.js"')
         html = html.replace('src="metrics.js"', 'src="scripts/metrics.js"')
-        html = html.replace('</head>', '<link rel="icon" href="favicon.svg" type="image/svg+xml">\n</head>')
         html = html.replace('<span>all values from the local snapshot</span>', '')
         html = html.replace(
             '<nav class="site-nav">',
