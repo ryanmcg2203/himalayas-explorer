@@ -13,7 +13,7 @@ const expedition = (id, year, mountain, peakId, values) => ({
   deaths: (values.memberDeaths || 0) + (values.hiredDeaths || 0),
   memberDeaths: values.memberDeaths || 0,
   hiredDeaths: values.hiredDeaths || 0,
-  season: values.season || 2,
+  season: Object.prototype.hasOwnProperty.call(values, 'season') ? values.season : 2,
   disputed: false,
   claimed: false,
   route: 'South Col',
@@ -38,10 +38,10 @@ const expedition = (id, year, mountain, peakId, values) => ({
 });
 
 const expeditions = [
-  expedition('EVR-1990', 1990, 'Everest', 'EVEREST', { teamMembers: 100, hiredStaff: 20, memberSummiters: 20, summitHired: 4, memberDeaths: 1, hiredDeaths: 0, era: 'transitional' }),
-  expedition('EVR-2020', 2020, 'Everest', 'EVEREST', { teamMembers: 60, hiredStaff: 15, memberSummiters: 10, summitHired: 3 }),
-  expedition('K2-2020', 2020, 'K2', 'K2', { teamMembers: 20, hiredStaff: 5, memberSummiters: 2, summitHired: 1, memberDeaths: 2, era: 'commercial' }),
-  expedition('LHO-2021', 2021, 'Lhotse', 'LOHTSE', { teamMembers: 10, hiredStaff: 2, memberSummiters: 1, summitHired: 1 }),
+  expedition('EVR-1990', 1990, 'Everest', 'EVEREST', { teamMembers: 100, hiredStaff: 20, memberSummiters: 20, summitHired: 4, memberDeaths: 1, hiredDeaths: 0, era: 'transitional', season: 1 }),
+  expedition('EVR-2020', 2020, 'Everest', 'EVEREST', { teamMembers: 60, hiredStaff: 15, memberSummiters: 10, summitHired: 3, season: 2 }),
+  expedition('K2-2020', 2020, 'K2', 'K2', { teamMembers: 20, hiredStaff: 5, memberSummiters: 2, summitHired: 1, memberDeaths: 2, era: 'commercial', season: 1 }),
+  expedition('LHO-2021', 2021, 'Lhotse', 'LOHTSE', { teamMembers: 10, hiredStaff: 2, memberSummiters: 1, summitHired: 1, season: null }),
   expedition('LOW-1980', 1980, 'Low Peak', 'LOW', { teamMembers: 5, hiredStaff: 1, memberSummiters: 0, summitHired: 0, era: 'expeditionary' }),
   expedition('HIGH-1980', 1980, 'Eight Peak', 'HIGH', { teamMembers: 6, hiredStaff: 1, memberSummiters: 1, summitHired: 0, era: 'expeditionary' }),
   expedition('HIGHER-1980', 1980, 'Higher Peak', 'HIGHER', { teamMembers: 7, hiredStaff: 1, memberSummiters: 1, summitHired: 0, era: 'expeditionary' }),

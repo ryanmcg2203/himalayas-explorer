@@ -119,6 +119,24 @@ test('opens a climber profile', async ({ page }) => {
   await expect(page.locator('#profile-name')).toHaveText('Alice Sherpa');
 });
 
+test('compares seasons with counts, shares, unknowns, and exact record links', async ({ page }) => {
+  await installFixtures(page);
+  await page.goto('/compare.html?left=EVEREST&right=K2');
+  await expect(page.locator('#season-rows')).toContainText('Spring');
+  await expect(page.locator('#season-rows .season').nth(0).locator('a').first()).toHaveText('1');
+  await expect(page.locator('#season-rows .season').nth(0).locator('a').first()).toHaveAttribute('href', /peak=EVEREST.*season=1/);
+  await page.click('[data-season-mode="share"]');
+  await expect(page.locator('#season-scale')).toContainText('Share of recorded seasons');
+  await expect(page.locator('#season-rows .season').nth(0).locator('a').first()).toHaveText('50.0%');
+  await page.goto('/compare.html?left=EVEREST&right=LOHTSE');
+  await expect(page.locator('#season-rows')).toContainText('Unknown / not recorded');
+  await expect(page.locator('#season-rows .season').nth(4).locator('a').first()).toHaveText('0');
+  await expect(page.locator('#season-rows .season').nth(4).locator('a').last()).toHaveText('1');
+  await page.click('#season-rows .season:nth-child(5) a[href*="peak=LOHTSE"]');
+  await expect(page).toHaveURL(/expeditions\.html\?peak=LOHTSE&season=unknown/);
+  await expect(page.locator('#result-note')).toContainText('1 expeditions');
+});
+
 test('shows a useful missing-data state', async ({ page }) => {
   await installFixtures(page, { 'expeditions.json': null });
   await page.goto('/index.html');
