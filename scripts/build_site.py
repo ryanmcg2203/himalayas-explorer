@@ -83,13 +83,6 @@ def build() -> None:
         html = page.read_text(encoding="utf-8")
         html = html.replace('src="common.js"', 'src="scripts/common.js"')
         html = html.replace('src="metrics.js"', 'src="scripts/metrics.js"')
-        html = html.replace('value="fail">Source result: fail', 'value="fail">Tragedy recorded')
-        html = html.replace('value="other">Other outcomes', 'value="other">No summit or recorded deaths')
-        html = html.replace('<div class="eyebrow">Expeditions</div><h1>Explore the<br><em>expeditions.</em></h1>', '<h1>Expeditions</h1>')
-        html = html.replace(
-            'Summit recorded includes disputed source records. “Source result: fail” reflects the database outcome label; deaths are shown separately and do not define that filter.',
-            'Summit recorded includes disputed source records. “Tragedy recorded” means no recorded summit and at least one recorded death; “No summit or recorded deaths” means neither is recorded.',
-        )
         html = html.replace('<span>all values from the local snapshot</span>', '')
         html = html.replace(
             '<nav class="site-nav">',
@@ -101,7 +94,6 @@ def build() -> None:
             f'<link rel="stylesheet" href="styles/{page.stem}.css"><link rel="stylesheet" href="styles/base.css">',
         )
         if page.name == "index.html":
-            html = html.replace('All peaks · 1905–2025', 'All peaks · loading data…')
             html = html.replace(
                 '<script src="scripts/index.js"></script>',
                 '<script src="scripts/index.js"></script><script src="scripts/season-order.js"></script>',
