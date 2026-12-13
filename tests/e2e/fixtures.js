@@ -42,12 +42,20 @@ const expeditions = [
   expedition('EVR-2020', 2020, 'Everest', 'EVEREST', { teamMembers: 60, hiredStaff: 15, memberSummiters: 10, summitHired: 3 }),
   expedition('K2-2020', 2020, 'K2', 'K2', { teamMembers: 20, hiredStaff: 5, memberSummiters: 2, summitHired: 1, memberDeaths: 2, era: 'commercial' }),
   expedition('LHO-2021', 2021, 'Lhotse', 'LOHTSE', { teamMembers: 10, hiredStaff: 2, memberSummiters: 1, summitHired: 1 }),
+  expedition('LOW-1980', 1980, 'Low Peak', 'LOW', { teamMembers: 5, hiredStaff: 1, memberSummiters: 0, summitHired: 0, era: 'expeditionary' }),
+  expedition('HIGH-1980', 1980, 'Eight Peak', 'HIGH', { teamMembers: 6, hiredStaff: 1, memberSummiters: 1, summitHired: 0, era: 'expeditionary' }),
+  expedition('HIGHER-1980', 1980, 'Higher Peak', 'HIGHER', { teamMembers: 7, hiredStaff: 1, memberSummiters: 1, summitHired: 0, era: 'expeditionary' }),
+  expedition('UNKNOWN-1980', 1980, 'Unknown Height', 'UNKNOWN', { teamMembers: 8, hiredStaff: 1, memberSummiters: 0, summitHired: 0, era: 'expeditionary' }),
 ];
 
 const peaks = [
   { peakId: 'EVEREST', name: 'Everest', alternateName: 'Sagarmatha', location: 'Nepal', heightM: 8849, expeditions: 2, memberAttempts: 160, memberSummits: 30, memberDeaths: 1, deaths: 1, hiredDeaths: 0, memberSummitRate: 18.75, decadeCounts: { 1990: 1, 2020: 1 }, open: true, trekking: false, firstYear: 1990, firstSummiters: 'Test Leader' },
   { peakId: 'K2', name: 'K2', alternateName: '', location: 'Pakistan', heightM: 8611, expeditions: 1, memberAttempts: 20, memberSummits: 2, memberDeaths: 2, deaths: 4, hiredDeaths: 2, memberSummitRate: 10, decadeCounts: { 2020: 1 }, open: true, trekking: false, firstYear: 2020, firstSummiters: 'Test Leader' },
   { peakId: 'LOHTSE', name: 'Lhotse', alternateName: '', location: 'Nepal', heightM: 8516, expeditions: 1, memberAttempts: 10, memberSummits: 1, memberDeaths: 0, deaths: 0, hiredDeaths: 0, memberSummitRate: 10, decadeCounts: { 2020: 1 }, open: true, trekking: false, firstYear: 2021, firstSummiters: 'Test Leader' },
+  { peakId: 'LOW', name: 'Low Peak', alternateName: '', location: 'Nepal', heightM: 7999, expeditions: 1, memberAttempts: 5, memberSummits: 0, memberDeaths: 0, deaths: 0, hiredDeaths: 0, memberSummitRate: 0, decadeCounts: { 1980: 1 }, open: true, trekking: false, firstYear: 1980, firstSummiters: '' },
+  { peakId: 'HIGH', name: 'Eight Peak', alternateName: '', location: 'Nepal', heightM: 8000, expeditions: 1, memberAttempts: 6, memberSummits: 1, memberDeaths: 0, deaths: 0, hiredDeaths: 0, memberSummitRate: 16.7, decadeCounts: { 1980: 1 }, open: true, trekking: false, firstYear: 1980, firstSummiters: 'Test Leader' },
+  { peakId: 'HIGHER', name: 'Higher Peak', alternateName: '', location: 'Nepal', heightM: 8001, expeditions: 1, memberAttempts: 7, memberSummits: 1, memberDeaths: 0, deaths: 0, hiredDeaths: 0, memberSummitRate: 14.3, decadeCounts: { 1980: 1 }, open: true, trekking: false, firstYear: 1980, firstSummiters: 'Test Leader' },
+  { peakId: 'UNKNOWN', name: 'Unknown Height', alternateName: '', location: 'Nepal', heightM: null, expeditions: 1, memberAttempts: 8, memberSummits: 0, memberDeaths: 0, deaths: 0, hiredDeaths: 0, memberSummitRate: 0, decadeCounts: { 1980: 1 }, open: true, trekking: false, firstYear: 1980, firstSummiters: '' },
 ];
 
 const people = [{

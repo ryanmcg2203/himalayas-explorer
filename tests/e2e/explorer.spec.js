@@ -45,6 +45,22 @@ test.describe('Explore archive', () => {
     await expect(page.locator('#chart-panel')).toBeHidden();
     await expect(page.locator('#table-body')).toContainText('Commercial');
   });
+
+  test('preserves the 8,000 m group when opening a chart period', async ({ page }) => {
+    await installFixtures(page);
+    await page.goto('/index.html');
+    await page.selectOption('#peak', '8000ers');
+    await expect(page.locator('#chart-subtitle')).toContainText('All 8000ers');
+    await page.locator('#chart svg rect').first().click();
+    await expect(page).toHaveURL(/year=1980.*peak_group=8000ers/);
+    await expect(page.locator('#chips')).toContainText('Peak group: 8,000 m+');
+    await expect(page.locator('#result-note')).toContainText('2 expeditions');
+    await page.reload();
+    await expect(page.locator('#chips')).toContainText('Peak group: 8,000 m+');
+    await page.click('[data-sort="id"]');
+    await page.reload();
+    await expect(page.locator('#result-note')).toContainText('2 expeditions');
+  });
 });
 
 test('changes population on a peak record', async ({ page }) => {
