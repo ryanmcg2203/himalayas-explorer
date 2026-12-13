@@ -21,6 +21,7 @@ a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .panel{background:var(--panel);border:1px solid var(--line)}
 .table,.data-table,.stats,.atlas-stats,.summary{font-variant-numeric:tabular-nums}
 .atlas-stat small{display:block;color:var(--muted);font-size:11px;margin-top:5px}
+.coverage-note{margin:-12px 0 24px;color:var(--muted);font-size:11px}
 .table-wrap{scrollbar-color:var(--ice) var(--panel);scrollbar-width:thin}
 .table-wrap:focus-within{outline:1px solid var(--ice);outline-offset:-1px}
 .site-nav a,.nav-toggle,button,select,input{min-height:40px}
