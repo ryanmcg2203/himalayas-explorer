@@ -147,7 +147,7 @@ test('Explore uses the same table class and core styling as Compare', async ({ p
   expect(finalColumn).toBeLessThanOrEqual(regionBounds.x + regionBounds.width);
 });
 
-test('Explore table sorts by each measure and restores its active direction from the URL', async ({ page }) => {
+test('Explore table sorts every measure, styles the active header, and restores sort state from the URL', async ({ page }) => {
   await installFixtures(page);
   await page.goto('/index.html?view=table');
   const firstPeriod = page.locator('#table-body tr:first-child td:first-child');
@@ -169,13 +169,19 @@ test('Explore table sorts by each measure and restores its active direction from
   await page.locator('[data-sort="attempts"]').click();
   await expect(page.locator('[data-sort="attempts"]')).toHaveAttribute('aria-sort', 'ascending');
   await expect(page.locator('#table-body tr:first-child td:first-child')).toHaveText('1981');
+  await page.locator('[data-sort="summits"]').click();
+  await expect(page.locator('[data-sort="summits"]')).toHaveAttribute('aria-sort', 'descending');
+  await expect(page.locator('#table-body tr:first-child td:first-child')).toHaveText('1990');
   await page.locator('[data-sort="rate"]').click();
   await expect(page.locator('[data-sort="rate"]')).toHaveAttribute('aria-sort', 'descending');
   await expect(page.locator('#table-body tr:first-child td:first-child')).toHaveText('1990');
+  await page.locator('[data-sort="deaths"]').click();
+  await expect(page.locator('[data-sort="deaths"]')).toHaveAttribute('aria-sort', 'descending');
+  await expect(page.locator('#table-body tr:first-child td:first-child')).toHaveText('2020');
   await page.selectOption('#split', 'staff');
   await expect(page.locator('[data-sort="period"]')).toHaveText('Group');
   await expect(page.locator('[data-sort="attempts"]')).toHaveText('Participants');
-  await expect(page.locator('[data-sort="rate"]')).toHaveAttribute('aria-sort', 'descending');
+  await expect(page.locator('[data-sort="deaths"]')).toHaveAttribute('aria-sort', 'descending');
 });
 
 test('copies the current Compare view link', async ({ page }) => {
