@@ -3,10 +3,10 @@
 .people-filters .field { flex: 1 1 240px }
 .search-label { display: block; margin-bottom: 8px }
 .search { width: 100%; padding: 14px 15px; font-size: 15px }
-.identity-note { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--note-border); color: var(--note-text); font-size: 12px }
-.identity-note summary { color: var(--gold); font-weight: 500 }
-.identity-note p { margin: 10px 0 0 }
-.identity-note strong { color: var(--gold) }
+.footer-note { color: var(--muted); font-size: 11px }
+.footer-note summary { color: var(--ice); cursor: pointer }
+.footer-note p { max-width: 440px; margin: 8px 0 0 }
+.footer-note strong { color: var(--text) }
 .results { display: grid; grid-template-columns: repeat(3,1fr) }
 .result { display: block; text-align: left; background: transparent; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 17px var(--gutter) }
 .result strong { display: block; font: 18px var(--serif) }

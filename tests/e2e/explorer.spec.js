@@ -375,7 +375,6 @@ test.describe('Shared themes', () => {
   const navy = 'rgb(0, 0, 128)';
   const maroon = 'rgb(128, 0, 0)';
   const white = 'rgb(255, 255, 255)';
-  const ice = 'rgb(157, 231, 224)';
 
   test.beforeEach(async ({ page }) => {
     await installFixtures(page);
@@ -384,10 +383,8 @@ test.describe('Shared themes', () => {
   test('recolours linked and categorical marks and preserves the current view', async ({ page }) => {
     await page.goto('/index.html?split=decade');
     const bar = page.locator('#chart svg rect').first();
-    await expect(bar).toHaveCSS('fill', ice);
-    await page.getByRole('button', { name: 'Classic mode' }).click();
     await expect(bar).toHaveCSS('fill', navy);
-    await expect(page.locator('#chart svg text').first()).toHaveCSS('fill', 'rgb(17, 17, 17)');
+    await expect(page.locator('#chart svg text').first()).toHaveCSS('fill', 'rgb(0, 0, 0)');
     await expect(page.locator('.chart-wrap')).toHaveCSS('background-color', white);
     await expect(page.locator('#split')).toHaveValue('decade');
     await expect(page).toHaveURL(/split=decade/);
@@ -399,13 +396,10 @@ test.describe('Shared themes', () => {
     await page.selectOption('#split', 'season');
     await expect(bar).toHaveCSS('fill', navy);
     await expect(page.locator('#chart svg a')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Modern mode' }).click();
-    await expect(bar).toHaveCSS('fill', ice);
   });
 
   test('keeps series colours stable and highlights actions only', async ({ page }) => {
     await page.goto('/compare.html?left=EVEREST&right=K2');
-    await page.click('.classic-toggle');
     for (const selector of ['#detail-rows', '#decade-rows']) {
       const row = page.locator(selector + ' tr').first();
       const background = await row.evaluate(element => getComputedStyle(element).backgroundColor);
@@ -430,7 +424,6 @@ test.describe('Shared themes', () => {
     await page.goto('/index.html?split=staff&view=table&peak=Everest');
     await expect(page.locator('[data-sort="period"]')).toHaveText('Group');
     await expect(page.locator('#peak')).toHaveValue('Everest');
-    await page.click('.classic-toggle');
     await page.selectOption('#split', 'decade');
     await page.click('#chart-view');
     await expect(page.locator('#chart svg rect').first()).toHaveCSS('fill', navy);
@@ -444,7 +437,6 @@ test.describe('Shared themes', () => {
 
   test('keeps nested labels readable and sparklines independent of link focus', async ({ page }) => {
     await page.goto('/peaks.html');
-    await page.click('.classic-toggle');
     const peak = page.locator('.peak-name').first();
     await peak.hover();
     await expect(peak).toHaveCSS('background-color', navy);
@@ -453,9 +445,8 @@ test.describe('Shared themes', () => {
     await expect(page.locator('.spark polyline').first()).toHaveCSS('stroke', navy);
     await expect(page.locator('.spark circle').first()).toHaveCSS('fill', maroon);
     await page.goto('/people.html');
-    await page.locator('.identity-note summary').focus();
-    await page.keyboard.press('Tab');
     const person = page.locator('a.result').first();
+    await person.focus();
     await expect(person).toBeFocused();
     await expect(person).toHaveCSS('background-color', navy);
     await expect(person.locator('small b').first()).toHaveCSS('color', white);
@@ -470,7 +461,6 @@ test.describe('Shared themes', () => {
     }));
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto('/index.html');
-    await page.click('.classic-toggle');
     await expect(page.locator('#chart svg')).toBeVisible();
     await page.click('.nav-toggle');
     await expect(page.locator('.site-nav')).toHaveCSS('background-color', navy);
@@ -501,10 +491,10 @@ test.describe('Shared themes', () => {
       for (let i = 0; i < 2; i++) {
         const layout = await page.evaluate(() => ({
           overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-          mode: document.querySelector('.classic-toggle').innerText
+          classic: document.documentElement.classList.contains('classic-mode')
         }));
-        expect(layout.overflow, url + ' with switch to ' + layout.mode).toBeLessThanOrEqual(1);
-        await page.click('.classic-toggle');
+        expect(layout.overflow, url + ' in classic mode').toBeLessThanOrEqual(1);
+        expect(layout.classic).toBe(true);
       }
     }
     expect(errors).toEqual([]);
