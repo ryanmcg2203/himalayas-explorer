@@ -11,13 +11,7 @@ const hiredSummits = row => metrics.modeMetrics(row, 'hired').summits;
 const hiredDeaths = row => metrics.modeMetrics(row, 'hired').deaths;
 const eraOrder = ['early', 'expeditionary', 'transitional', 'commercial'];
 const eraLabel = { early: 'Early exploration', expeditionary: 'Expeditionary', transitional: 'Transitional', commercial: 'Commercial' };
-const tableSortKeys = new Set(['period', 'attempts', 'summits', 'rate', 'deaths']);
-const initialParams = new URLSearchParams(window.location.search);
-const initialSort = tableSortKeys.has(initialParams.get('sort')) ? initialParams.get('sort') : 'period';
-const tableSort = window.HimalayasExploreTableSort = {
-  key: initialSort,
-  direction: initialParams.get('direction') === 'desc' ? -1 : initialParams.get('direction') === 'asc' ? 1 : initialSort === 'period' ? 1 : -1
-};
+const tableSort = window.HimalayasExploreState.tableSort;
 
 const is8000 = row => eightK.has(row.mountain);
 
@@ -80,8 +74,9 @@ function niceStep(target) {
   return (base <= 1 ? 1 : base <= 2 ? 2 : base <= 5 ? 5 : 10) * 10 ** exponent;
 }
 
-function renderChart(groups) {
-  const chart = $('#chart');
+const renderChart = responsiveChart($('#chart'), drawChart);
+
+function drawChart(chart, groups) {
   const metric = $('#metric').value;
   const split = $('#split').value;
   const peak = $('#peak').value;
@@ -103,12 +98,60 @@ function renderChart(groups) {
     const detail = isRate ? `${fmt(group.summits)} summits / ${fmt(group.memberAttempts)} participants` : `${fmt(group.attempts)} ${split === 'staff' ? 'participants' : 'expeditions'}`;
     return `${group.label} · ${metricName()}: ${isRate ? group._value.toFixed(1) + '%' : fmt(group._value)} · ${detail}${hrefFor(group) ? ' · Click to explore →' : ''}`;
   };
-  const mark = numeric ? Plot.rectY(rows, { x: 'key', y: '_value', interval: split === 'year' ? 1 : 10, fill: '#9de7e0', fillOpacity: group => isRate && group.memberAttempts < 5 ? .58 : 1, href: hrefFor, title: tooltipFor, ariaLabel: tooltipFor }) : Plot.barY(rows, { x: 'label', y: '_value', fill: '#9de7e0', fillOpacity: group => isRate && group.memberAttempts < 5 ? .58 : 1, href: hrefFor, title: tooltipFor, ariaLabel: tooltipFor });
-  const plot = Plot.plot({ width: Math.max(chart.clientWidth, 680), height: 290, marginTop: 12, marginRight: 12, marginBottom: 34, marginLeft: 53, style: { background: 'transparent', color: '#91a7a6', fontSize: '10px' }, x: { label: null, tickFormat: numeric ? value => String(value) : undefined, ticks: numeric ? 7 : undefined }, y: { label: null, domain: [0, max], grid: true, tickFormat: isRate ? value => value + '%' : value => fmt(value) }, marks: [mark, Plot.ruleY([0], { stroke: '#263b40' })] });
+  const bar = {
+    y: '_value',
+    fill: 'var(--chart-series)',
+    fillOpacity: group => isRate && group.memberAttempts < 5 ? .58 : 1,
+    href: numeric ? hrefFor : undefined,
+    title: tooltipFor,
+    ariaLabel: tooltipFor
+  };
+  const mark = numeric
+    ? Plot.rectY(rows, { ...bar, x: 'key', interval: split === 'year' ? 1 : 10 })
+    : Plot.barY(rows, { ...bar, x: 'label' });
+  const plot = Plot.plot({
+    width: chart.clientWidth, height: chart.clientHeight,
+    marginTop: 12, marginRight: 12, marginBottom: 34, marginLeft: 53,
+    style: { background: 'transparent', color: 'var(--chart-axis)', fontSize: '10px' },
+    x: { label: null, tickFormat: numeric ? value => String(value) : undefined, ticks: numeric ? 7 : undefined },
+    y: { label: null, domain: [0, max], tickFormat: isRate ? value => value + '%' : value => fmt(value) },
+    marks: [
+      Plot.gridY({ stroke: 'var(--chart-grid)', strokeOpacity: 1 }),
+      mark,
+      Plot.ruleY([0], { stroke: 'var(--chart-baseline)' })
+    ]
+  });
   chart.appendChild(plot);
-  const tip = document.createElement('div'); tip.className = 'plot-tip'; tip.hidden = true; chart.appendChild(tip);
-  const showTip = (event, rect) => { const title = rect?.querySelector('title')?.textContent || rect?.getAttribute('aria-label'); if (!title) return; const parts = title.split(' · '); const detail = parts.slice(2).join(' · '); tip.innerHTML = `<strong>${HimalayasCommon.esc(parts[0])}</strong><b>${HimalayasCommon.esc(parts[1] || '')}</b>${detail ? `<span>${HimalayasCommon.esc(detail)}${parts[1]?.toLowerCase().includes('rate') ? ' Member summits ÷ member attempts.' : ''}</span>` : ''}`; tip.hidden = false; const box = chart.getBoundingClientRect(); const rectBox = rect.getBoundingClientRect(); tip.style.left = Math.max(8, Math.min(chart.clientWidth - 228, rectBox.left - box.left + rectBox.width / 2)) + 'px'; tip.style.top = Math.max(8, rectBox.top - box.top - tip.offsetHeight - 8) + 'px'; };
-  plot.querySelectorAll('rect').forEach(rect => { rect.tabIndex = 0; rect.addEventListener('pointerenter', event => showTip(event, rect)); rect.addEventListener('focus', event => showTip(event, rect)); rect.addEventListener('pointerleave', () => { tip.hidden = true; }); rect.addEventListener('blur', () => { tip.hidden = true; }); });
+
+  const tip = document.createElement('div');
+  tip.className = 'plot-tip';
+  tip.hidden = true;
+  chart.appendChild(tip);
+  function showTip(rect) {
+    const title = rect.getAttribute('aria-label') || rect.querySelector('title')?.textContent;
+    if (!title) return;
+    const [label, measure, ...details] = title.split(' · ');
+    const detail = details.join(' · ');
+    tip.innerHTML = `<strong>${HimalayasCommon.esc(label)}</strong><b>${HimalayasCommon.esc(measure || '')}</b>${detail ? `<span>${HimalayasCommon.esc(detail)}${isRate ? ' Member summits ÷ member attempts.' : ''}</span>` : ''}`;
+    tip.hidden = false;
+    const box = chart.getBoundingClientRect();
+    const barBox = rect.getBoundingClientRect();
+    const center = barBox.left - box.left + barBox.width / 2;
+    const viewport = chart.parentElement.getBoundingClientRect();
+    const inset = tip.offsetWidth / 2 + 8;
+    const left = Math.max(0, viewport.left - box.left) + inset;
+    const right = Math.min(box.width, viewport.right - box.left) - inset;
+    tip.style.left = Math.max(left, Math.min(right, center)) + 'px';
+    tip.style.top = Math.max(8, barBox.top - box.top - tip.offsetHeight - 8) + 'px';
+  }
+  plot.querySelectorAll('rect').forEach(rect => {
+    const target = rect.closest('a') || rect;
+    if (target === rect) rect.tabIndex = 0;
+    target.addEventListener('pointerenter', () => showTip(rect));
+    target.addEventListener('focus', () => showTip(rect));
+    target.addEventListener('pointerleave', () => { tip.hidden = true; });
+    target.addEventListener('blur', () => { tip.hidden = true; });
+  });
 }
 
 function periodOrder(a, b) {
@@ -168,9 +211,7 @@ document.querySelectorAll('#table-panel [data-sort]').forEach(button => button.a
   if (tableSort.key === key) tableSort.direction *= -1;
   else { tableSort.key = key; tableSort.direction = key === 'period' ? 1 : -1; }
   renderTable(groupData(selected()));
-  window.HimalayasExploreState?.updateUrl();
+  window.HimalayasExploreState.updateUrl();
 }));
-$('#chart-view').onclick = () => { $('#chart-view').classList.add('active'); $('#table-view').classList.remove('active'); $('#chart-view').setAttribute('aria-pressed', 'true'); $('#table-view').setAttribute('aria-pressed', 'false'); $('#chart-panel').style.display = 'block'; $('#table-panel').style.display = 'none'; };
-$('#table-view').onclick = () => { $('#table-view').classList.add('active'); $('#chart-view').classList.remove('active'); $('#table-view').setAttribute('aria-pressed', 'true'); $('#chart-view').setAttribute('aria-pressed', 'false'); $('#chart-panel').style.display = 'none'; $('#table-panel').style.display = 'block'; };
 
-Promise.all([fetch('expeditions.json'), fetch('peaks.json'), fetch('site_meta.json')]).then(async responses => { if (responses.some(response => !response.ok)) throw Error(); return Promise.all(responses.map(response => response.json())); }).then(([data, peaks, meta]) => { metrics.assertExpeditions(data); expeditions = data; eightK = new Set(peaks.filter(peak => Number(peak.heightM) >= 8000).map(peak => peak.name)); $('#peak-count').textContent = fmt(meta.peakCount); $('#expedition-count').textContent = fmt(meta.expeditionCount); $('#coverage').textContent = meta.coverageStart + '–' + meta.coverageEnd; $('#member-row-count').textContent = fmt(meta.memberRowCount); fillPeaks(); try { render(); } catch (error) { console.error(error); $('#chart').innerHTML = '<div class="empty">The chart could not render. Check the browser console.</div>'; } }).catch(error => { console.error(error); $('#chart').innerHTML = '<div class="empty">Could not load or validate the built site data.</div>'; });
+Promise.all([fetch('expeditions.json'), fetch('peaks.json'), fetch('site_meta.json')]).then(async responses => { if (responses.some(response => !response.ok)) throw Error(); return Promise.all(responses.map(response => response.json())); }).then(([data, peaks, meta]) => { metrics.assertExpeditions(data); expeditions = data; eightK = new Set(peaks.filter(peak => Number(peak.heightM) >= 8000).map(peak => peak.name)); $('#peak-count').textContent = fmt(meta.peakCount); $('#expedition-count').textContent = fmt(meta.expeditionCount); $('#coverage').textContent = meta.coverageStart + '–' + meta.coverageEnd; $('#member-row-count').textContent = fmt(meta.memberRowCount); fillPeaks(); window.HimalayasExploreState.applyPeak(); try { render(); } catch (error) { console.error(error); $('#chart').innerHTML = '<div class="empty">The chart could not render. Check the browser console.</div>'; } }).catch(error => { console.error(error); $('#chart').innerHTML = '<div class="empty">Could not load or validate the built site data.</div>'; });

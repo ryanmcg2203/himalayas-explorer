@@ -1,17 +1,29 @@
-(function () {
-  const chartPanel = document.querySelector('#chart-panel');
-  const chartView = document.querySelector('#chart-view');
-  if (!chartPanel || !chartView) return;
+// Reuse the current groups when a theme switch, resize or view change
+// alters the available space. A hidden chart has no measurable dimensions.
+function responsiveChart(chart, draw) {
+  let groups;
+  let width;
+  let height;
+  let frame;
 
-  function rerenderVisibleChart() {
-    if (chartPanel.style.display !== 'none' && typeof window.render === 'function') window.render();
+  function redraw() {
+    if (!groups || !chart.clientWidth) return;
+    width = chart.clientWidth;
+    height = chart.clientHeight;
+    draw(chart, groups);
   }
 
-  chartView.addEventListener('click', () => requestAnimationFrame(rerenderVisibleChart));
-
-  let resizeTimer;
-  window.addEventListener('resize', () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(rerenderVisibleChart, 120);
+  const observer = new ResizeObserver(() => {
+    if (!chart.clientWidth || (width === chart.clientWidth && height === chart.clientHeight)) return;
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(redraw);
   });
-}());
+  observer.observe(chart);
+
+  return nextGroups => {
+    cancelAnimationFrame(frame);
+    groups = nextGroups;
+    width = undefined;
+    redraw();
+  };
+}
