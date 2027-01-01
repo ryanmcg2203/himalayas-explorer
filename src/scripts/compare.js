@@ -9,7 +9,7 @@ function updatePeakUrl(left, right) { const query = new URLSearchParams({ left: 
 function seasonKey(row) { return [1, 2, 3, 4].includes(Number(row.season)) ? Number(row.season) : 'unknown'; }
 function seasonLabel(key) { return key === 'unknown' ? 'Unknown / not recorded' : seasonNames[key]; }
 function expeditionLink(peak, key) { return 'expeditions.html?peak=' + encodeURIComponent(peak.peakId) + '&season=' + encodeURIComponent(key); }
-function seasonCell(peak, key, value, scale, mode) { const shown = mode === 'share' ? (value.percent == null ? '—' : value.percent.toFixed(1) + '%') : fmt(value.count); return '<div class="season-cell"><div class="season-bar"><i style="width:' + (scale ? value.value / scale * 100 : 0) + '%"></i></div><a href="' + expeditionLink(peak, key) + '" aria-label="' + esc(peak.name + ', ' + seasonLabel(key) + ': ' + shown) + '">' + shown + '</a></div>'; }
+function seasonCell(peak, key, value, scale, mode) { const shown = mode === 'share' ? (value.percent == null ? '—' : value.percent.toFixed(1) + '%') : fmt(value.count); return '<div class="season-cell"><div class="track"><i style="width:' + (scale ? value.value / scale * 100 : 0) + '%"></i></div><a href="' + expeditionLink(peak, key) + '" aria-label="' + esc(peak.name + ', ' + seasonLabel(key) + ': ' + shown) + '">' + shown + '</a></div>'; }
 function renderSeasons(left, right, leftRows, rightRows) {
   const keys = [1, 2, 3, 4, 'unknown'];
   const values = peak => { const rows = peak === left ? leftRows : rightRows, known = rows.filter(row => seasonKey(row) !== 'unknown').length; return keys.map(key => { const count = rows.filter(row => seasonKey(row) === key).length, percent = key === 'unknown' || !known ? null : count / known * 100; return { count, percent, value: seasonMode === 'share' && percent != null ? percent : count }; }); };
@@ -28,6 +28,14 @@ function render(pushState = false) {
   const leftRows = rowsFor(left), rightRows = rowsFor(right), decades = [...new Set([...leftRows, ...rightRows].map(row => Math.floor(row.year / 10) * 10))].sort((a, b) => a - b); $('#decade-rows').innerHTML = decades.map(decade => '<tr><td>' + decade + 's</td><td>' + fmt(leftRows.filter(row => Math.floor(row.year / 10) * 10 === decade).length) + '</td><td>' + fmt(rightRows.filter(row => Math.floor(row.year / 10) * 10 === decade).length) + '</td></tr>').join(''); renderSeasons(left, right, leftRows, rightRows); $('#comparison').hidden = false;
 }
 function showError(message) { $('#error').hidden = false; $('#error').textContent = message; }
+function setActive(button, active) {
+  button.classList.toggle('active', active);
+  button.setAttribute('aria-pressed', String(active));
+}
+function setSeasonMode(next) {
+  seasonMode = next;
+  document.querySelectorAll('[data-season-mode]').forEach(button => setActive(button, button.dataset.seasonMode === seasonMode));
+}
 function setMode(next, writeUrl = true, pushState = false) {
   mode = next;
   const periods = mode === 'periods';
@@ -37,8 +45,8 @@ function setMode(next, writeUrl = true, pushState = false) {
   $('#comparison').hidden = false;
   $('#period-comparison').hidden = !periods;
   document.querySelectorAll('#comparison > *:not(#period-comparison)').forEach(element => { element.hidden = periods; element.inert = periods; });
-  $('#peaks-mode').classList.toggle('active', !periods);
-  $('#periods-mode').classList.toggle('active', periods);
+  setActive($('#peaks-mode'), !periods);
+  setActive($('#periods-mode'), periods);
   if (periods) renderPeriods(writeUrl, pushState);
   else render(pushState);
 }
@@ -70,9 +78,9 @@ function renderPeriods(writeUrl = true, pushState = false) {
   const change = (x, y) => y - x;
   const measureRows = [['Expeditions', a.expeditions, b.expeditions], ['Attempts', a.attempts, b.attempts], ['Summits', a.summits, b.summits], ['Summit rate', rate(a) == null ? '—' : rate(a).toFixed(1) + '%', rate(b) == null ? '—' : rate(b).toFixed(1) + '%'], ['Deaths', a.deaths, b.deaths]];
   const label = value => typeof value === 'number' ? fmt(value) : value;
-  panel.innerHTML = `<div class="panel-head"><h2>${esc(peak.name)} · period comparison</h2><span>${esc(population === 'members' ? 'member population' : population === 'hired' ? 'hired staff' : 'all participants')}</span></div><div class="period-warning">${esc(warnings || 'Periods are inclusive. This comparison describes recorded counts; it does not establish changes in difficulty or risk.')}</div><div class="period-table-wrap" role="region" aria-label="Period comparison table" tabindex="0"><table class="table"><thead><tr><th>Measure</th><th>${aStart}–${aEnd}</th><th>${bStart}–${bEnd}</th><th>Change</th></tr></thead><tbody>${measureRows.map((row, index) => `<tr><td>${row[0]}</td><td>${label(row[1])}</td><td>${label(row[2])}</td><td>${index === 3 ? (rate(a) == null || rate(b) == null ? '—' : (rate(b) - rate(a)).toFixed(1) + ' pp') : (change(row[1], row[2]) > 0 ? '+' : '') + fmt(change(row[1], row[2]))}</td></tr>`).join('')}</tbody></table></div><p class="period-note">Swipe or scroll the table horizontally to see all columns.</p><p class="period-note">Period lengths: ${aEnd - aStart + 1} and ${bEnd - bStart + 1} calendar years. Rates use summed counts; zero attempts show as —.</p><p class="period-note"><a href="${'expeditions.html?peak=' + encodeURIComponent(peakId) + '&year_from=' + aStart + '&year_to=' + aEnd}">View ${aStart}–${aEnd} expeditions (${fmt(a.expeditions)})</a> · <a href="${'expeditions.html?peak=' + encodeURIComponent(peakId) + '&year_from=' + bStart + '&year_to=' + bEnd}">View ${bStart}–${bEnd} expeditions (${fmt(b.expeditions)})</a></p>`;
+  panel.innerHTML = `<div class="panel-head"><h2>${esc(peak.name)} · period comparison</h2><span>${esc(population === 'members' ? 'member population' : population === 'hired' ? 'hired staff' : 'all participants')}</span></div><div class="period-warning">${esc(warnings || 'Periods are inclusive. This comparison describes recorded counts; it does not establish changes in difficulty or risk.')}</div><div class="table-wrap period-table-wrap" role="region" aria-label="Period comparison table" tabindex="0"><table class="table table-sticky"><thead><tr><th>Measure</th><th>${aStart}–${aEnd}</th><th>${bStart}–${bEnd}</th><th>Change</th></tr></thead><tbody>${measureRows.map((row, index) => `<tr><td>${row[0]}</td><td>${label(row[1])}</td><td>${label(row[2])}</td><td>${index === 3 ? (rate(a) == null || rate(b) == null ? '—' : (rate(b) - rate(a)).toFixed(1) + ' pp') : (change(row[1], row[2]) > 0 ? '+' : '') + fmt(change(row[1], row[2]))}</td></tr>`).join('')}</tbody></table></div><p class="period-note">Swipe or scroll the table horizontally to see all columns.</p><p class="period-note">Period lengths: ${aEnd - aStart + 1} and ${bEnd - bStart + 1} calendar years. Rates use summed counts; zero attempts show as —.</p><p class="period-note"><a href="${'expeditions.html?peak=' + encodeURIComponent(peakId) + '&year_from=' + aStart + '&year_to=' + aEnd}">View ${aStart}–${aEnd} expeditions (${fmt(a.expeditions)})</a> · <a href="${'expeditions.html?peak=' + encodeURIComponent(peakId) + '&year_from=' + bStart + '&year_to=' + bEnd}">View ${bStart}–${bEnd} expeditions (${fmt(b.expeditions)})</a></p>`;
 }
-document.querySelectorAll('[data-season-mode]').forEach(button => button.addEventListener('click', () => { seasonMode = button.dataset.seasonMode; document.querySelectorAll('[data-season-mode]').forEach(item => item.classList.toggle('active', item === button)); render(); }));
+document.querySelectorAll('[data-season-mode]').forEach(button => button.addEventListener('click', () => { setSeasonMode(button.dataset.seasonMode); render(); }));
 window.addEventListener('popstate', () => location.reload());
 $('#peaks-mode').addEventListener('click', () => setMode('peaks', true, true));
 $('#periods-mode').addEventListener('click', () => setMode('periods', true, true));
@@ -86,6 +94,6 @@ Promise.all([fetch('peaks.json'), fetch('expeditions.json')]).then(async respons
   if (['members','hired','all'].includes(params.get('population'))) $('#period-population').value = params.get('population');
   ['left-peak','right-peak'].forEach(id => $('#' + id).addEventListener('change', render));
   ['period-peak','period-population','period-a-start','period-a-end','period-b-start','period-b-end'].forEach(id => $('#' + id).addEventListener(id.startsWith('period-a-') || id.startsWith('period-b-') ? 'input' : 'change', () => renderPeriods()));
-  seasonMode = params.get('season_mode') === 'share' ? 'share' : 'count'; document.querySelectorAll('[data-season-mode]').forEach(button => button.classList.toggle('active', button.dataset.seasonMode === seasonMode));
+  setSeasonMode(params.get('season_mode') === 'share' ? 'share' : 'count');
   setMode(params.get('mode') === 'periods' ? 'periods' : 'peaks', false);
 }).catch(error => showError(error.message + '. Run the local data build first.'));

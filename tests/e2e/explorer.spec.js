@@ -312,6 +312,20 @@ test('opens a climber profile', async ({ page }) => {
   await expect(page.locator('#timeline-rows .selected')).toContainText('2020');
 });
 
+test('filters people by citizenship and era with shareable URL state', async ({ page }) => {
+  await installFixtures(page);
+  await page.goto('/people.html');
+  await page.selectOption('#citizenship', 'Nepal');
+  await page.selectOption('#era', 'commercial');
+  await expect(page).toHaveURL(/citizenship=Nepal&era=commercial/);
+  await expect(page.locator('#result-count')).toContainText('1 profile matching');
+  await expect(page.locator('a.result')).toHaveCount(1);
+  await page.reload();
+  await expect(page.locator('#citizenship')).toHaveValue('Nepal');
+  await expect(page.locator('#era')).toHaveValue('commercial');
+  await expect(page.locator('a.result')).toHaveCount(1);
+});
+
 test('compares seasons with counts, shares, unknowns, and exact record links', async ({ page }) => {
   await installFixtures(page);
   await page.goto('/compare.html?left=EVEREST&right=K2');
@@ -354,5 +368,145 @@ test.describe('Mobile navigation', () => {
     await page.click('.nav-toggle');
     await expect(page.locator('.topbar')).toHaveClass(/nav-open/);
     await expect(page.locator('.site-nav')).toBeVisible();
+  });
+});
+
+test.describe('Shared themes', () => {
+  const navy = 'rgb(0, 0, 128)';
+  const maroon = 'rgb(128, 0, 0)';
+  const white = 'rgb(255, 255, 255)';
+  const ice = 'rgb(157, 231, 224)';
+
+  test.beforeEach(async ({ page }) => {
+    await installFixtures(page);
+  });
+
+  test('recolours linked and categorical marks and preserves the current view', async ({ page }) => {
+    await page.goto('/index.html?split=decade');
+    const bar = page.locator('#chart svg rect').first();
+    await expect(bar).toHaveCSS('fill', ice);
+    await page.getByRole('button', { name: 'Classic mode' }).click();
+    await expect(bar).toHaveCSS('fill', navy);
+    await expect(page.locator('#chart svg text').first()).toHaveCSS('fill', 'rgb(17, 17, 17)');
+    await expect(page.locator('.chart-wrap')).toHaveCSS('background-color', white);
+    await expect(page.locator('#split')).toHaveValue('decade');
+    await expect(page).toHaveURL(/split=decade/);
+    await page.reload();
+    await expect(bar).toHaveCSS('fill', navy);
+    await page.locator('#chart svg a').first().focus();
+    await expect(page.locator('.plot-tip')).toContainText('1980s');
+    await expect(page.locator('.plot-tip b')).toHaveCSS('color', navy);
+    await page.selectOption('#split', 'season');
+    await expect(bar).toHaveCSS('fill', navy);
+    await expect(page.locator('#chart svg a')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Modern mode' }).click();
+    await expect(bar).toHaveCSS('fill', ice);
+  });
+
+  test('keeps series colours stable and highlights actions only', async ({ page }) => {
+    await page.goto('/compare.html?left=EVEREST&right=K2');
+    await page.click('.classic-toggle');
+    for (const selector of ['#detail-rows', '#decade-rows']) {
+      const row = page.locator(selector + ' tr').first();
+      const background = await row.evaluate(element => getComputedStyle(element).backgroundColor);
+      await row.hover();
+      await expect(row).toHaveCSS('background-color', background);
+    }
+    const rows = page.locator('#season-rows .season');
+    await expect(rows).toHaveCount(5); // Four seasons plus unknown / not recorded.
+    for (const row of await rows.all()) {
+      await expect(row.locator('.track i').first()).toHaveCSS('background-color', navy);
+      await expect(row.locator('.track i').last()).toHaveCSS('background-color', maroon);
+    }
+    await page.click('[data-season-mode="share"]');
+    await expect(page.locator('[data-season-mode="share"]')).toHaveAttribute('aria-pressed', 'true');
+    await page.click('#periods-mode');
+    await expect(page.locator('#periods-mode')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.period-table-wrap td').first()).toHaveCSS('position', 'sticky');
+    await expect(page.locator('.period-table-wrap td').first()).toHaveCSS('background-color', 'rgb(192, 192, 192)');
+  });
+
+  test('draws the latest selection after switching themes in table view', async ({ page }) => {
+    await page.goto('/index.html?split=staff&view=table&peak=Everest');
+    await expect(page.locator('[data-sort="period"]')).toHaveText('Group');
+    await expect(page.locator('#peak')).toHaveValue('Everest');
+    await page.click('.classic-toggle');
+    await page.selectOption('#split', 'decade');
+    await page.click('#chart-view');
+    await expect(page.locator('#chart svg rect').first()).toHaveCSS('fill', navy);
+    await expect(page.locator('#chart')).toHaveAccessibleName('Expeditions by decade for Everest');
+    await page.click('#table-view');
+    await page.selectOption('#split', 'season');
+    await page.click('#chart-view');
+    await expect(page.locator('#chart')).toHaveAccessibleName('Expeditions by season for Everest');
+    await expect(page.locator('#chart svg a')).toHaveCount(0);
+  });
+
+  test('keeps nested labels readable and sparklines independent of link focus', async ({ page }) => {
+    await page.goto('/peaks.html');
+    await page.click('.classic-toggle');
+    const peak = page.locator('.peak-name').first();
+    await peak.hover();
+    await expect(peak).toHaveCSS('background-color', navy);
+    await expect(peak.locator('strong')).toHaveCSS('color', white);
+    await expect(peak.locator('small')).toHaveCSS('color', white);
+    await expect(page.locator('.spark polyline').first()).toHaveCSS('stroke', navy);
+    await expect(page.locator('.spark circle').first()).toHaveCSS('fill', maroon);
+    await page.goto('/people.html');
+    await page.locator('.identity-note summary').focus();
+    await page.keyboard.press('Tab');
+    const person = page.locator('a.result').first();
+    await expect(person).toBeFocused();
+    await expect(person).toHaveCSS('background-color', navy);
+    await expect(person.locator('small b').first()).toHaveCSS('color', white);
+    await expect(person.locator('.confidence')).toHaveCSS('color', white);
+  });
+
+  test('keeps navigation and data available when storage is blocked', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.addInitScript(() => Object.defineProperty(window, 'localStorage', {
+      get() { throw new DOMException('Storage blocked', 'SecurityError'); }
+    }));
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto('/index.html');
+    await page.click('.classic-toggle');
+    await expect(page.locator('#chart svg')).toBeVisible();
+    await page.click('.nav-toggle');
+    await expect(page.locator('.site-nav')).toHaveCSS('background-color', navy);
+    await expect(page.locator('.site-nav a[href="peaks.html"]')).toHaveCSS('color', white);
+    await page.click('.site-nav a[href="peaks.html"]');
+    await expect(page.locator('.peak-name').first()).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('keeps overflow inside the data panels on every page in both themes', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+    page.on('response', response => { if (response.status() >= 400) errors.push(response.url()); });
+    const views = [
+      ['/index.html', '#chart svg'],
+      ['/peaks.html', '.peak-name'],
+      ['/peak.html?peak=EVEREST', '#year-table td'],
+      ['/compare.html?left=EVEREST&right=K2', '.season-cell'],
+      ['/people.html', '.result'],
+      ['/expeditions.html', '#rows td'],
+      ['/expedition.html?id=EVR-1990', '#member-roster td'],
+      ['/methodology.html', '#coverage-years'],
+    ];
+    for (const [url, ready] of views) {
+      await page.goto(url);
+      await expect(page.locator(ready).first()).toBeVisible();
+      for (let i = 0; i < 2; i++) {
+        const layout = await page.evaluate(() => ({
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          mode: document.querySelector('.classic-toggle').innerText
+        }));
+        expect(layout.overflow, url + ' with switch to ' + layout.mode).toBeLessThanOrEqual(1);
+        await page.click('.classic-toggle');
+      }
+    }
+    expect(errors).toEqual([]);
   });
 });

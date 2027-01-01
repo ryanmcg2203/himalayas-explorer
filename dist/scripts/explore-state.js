@@ -8,32 +8,25 @@
     sort: new Set(['period', 'attempts', 'summits', 'rate', 'deaths'])
   };
 
-  function applyState() {
-    ['metric', 'split'].forEach(name => {
-      const value = params.get(name);
-      if (value && valid[name].has(value)) document.querySelector('#' + name).value = value;
-    });
+  const sort = valid.sort.has(params.get('sort')) ? params.get('sort') : defaults.sort;
+  const tableSort = {
+    key: sort,
+    direction: params.get('direction') === 'asc' ? 1 : params.get('direction') === 'desc' ? -1 : sort === 'period' ? 1 : -1
+  };
+
+  function applyPeak() {
     const peak = params.get('peak');
-    const peakSelect = document.querySelector('#peak');
-    if (peak && [...peakSelect.options].some(option => option.value === peak)) peakSelect.value = peak;
-    const tableSort = window.HimalayasExploreTableSort;
-    if (tableSort) {
-      tableSort.key = valid.sort.has(params.get('sort')) ? params.get('sort') : defaults.sort;
-      tableSort.direction = params.get('direction') === 'asc' ? 1 : params.get('direction') === 'desc' ? -1 : tableSort.key === 'period' ? 1 : -1;
-    }
-    applyView(params.get('view'));
+    const select = document.querySelector('#peak');
+    if (peak && [...select.options].some(option => option.value === peak)) select.value = peak;
   }
 
   function applyView(view) {
     const selected = valid.view.has(view) ? view : defaults.view;
-    const chart = document.querySelector('#chart-view');
-    const table = document.querySelector('#table-view');
-    chart.classList.toggle('active', selected === 'chart');
-    table.classList.toggle('active', selected === 'table');
-    chart.setAttribute('aria-pressed', String(selected === 'chart'));
-    table.setAttribute('aria-pressed', String(selected === 'table'));
-    document.querySelector('#chart-panel').style.display = selected === 'chart' ? 'block' : 'none';
-    document.querySelector('#table-panel').style.display = selected === 'table' ? 'block' : 'none';
+    for (const name of valid.view) {
+      const active = name === selected;
+      document.querySelector('#' + name + '-view').setAttribute('aria-pressed', String(active));
+      document.querySelector('#' + name + '-panel').hidden = !active;
+    }
   }
 
   function updateUrl() {
@@ -42,10 +35,9 @@
       const value = document.querySelector('#' + name).value;
       if (value !== defaults[name]) next.set(name, value);
     });
-    const view = document.querySelector('#table-view').classList.contains('active') ? 'table' : 'chart';
+    const view = document.querySelector('#table-panel').hidden ? 'chart' : 'table';
     if (view !== defaults.view) next.set('view', view);
-    const tableSort = window.HimalayasExploreTableSort;
-    if (tableSort && (tableSort.key !== defaults.sort || tableSort.direction !== 1)) {
+    if (tableSort.key !== defaults.sort || tableSort.direction !== 1) {
       next.set('sort', tableSort.key);
       next.set('direction', tableSort.direction > 0 ? 'asc' : 'desc');
     }
@@ -53,16 +45,19 @@
     history.replaceState(null, '', query ? 'index.html?' + query : 'index.html');
   }
 
-  window.HimalayasExploreState = { updateUrl };
+  window.HimalayasExploreState = { applyPeak, tableSort, updateUrl };
+
+  for (const name of ['metric', 'split']) {
+    const value = params.get(name);
+    if (valid[name].has(value)) document.querySelector('#' + name).value = value;
+  }
 
   ['metric', 'split', 'peak'].forEach(name => document.querySelector('#' + name).addEventListener('change', updateUrl));
-  document.querySelector('#chart-view').addEventListener('click', updateUrl);
-  document.querySelector('#table-view').addEventListener('click', updateUrl);
-  new MutationObserver(() => {
-    const peak = document.querySelector('#peak');
-    const before = peak.value;
-    applyState();
-    if (peak.value !== before) peak.dispatchEvent(new Event('change'));
-  }).observe(document.querySelector('#peak'), { childList: true });
-  applyState();
+  for (const view of valid.view) {
+    document.querySelector('#' + view + '-view').addEventListener('click', () => {
+      applyView(view);
+      updateUrl();
+    });
+  }
+  applyView(params.get('view'));
 }());
