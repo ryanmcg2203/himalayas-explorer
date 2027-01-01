@@ -80,40 +80,7 @@ def build() -> None:
         shutil.rmtree(DIST / "vendor")
 
     for page in pages:
-        html = page.read_text(encoding="utf-8")
-        html = html.replace('src="common.js"', 'src="scripts/common.js"')
-        html = html.replace('src="metrics.js"', 'src="scripts/metrics.js"')
-        html = html.replace(
-            '<nav class="site-nav">',
-            '<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-navigation">Menu</button><nav class="site-nav" id="site-navigation">',
-        )
-        html = html.replace('</body>', '<script src="scripts/nav-toggle.js"></script>\n</body>')
-        html = html.replace(
-            f'<link rel="stylesheet" href="styles/{page.stem}.css">',
-            f'<link rel="stylesheet" href="styles/{page.stem}.css"><link rel="stylesheet" href="styles/base.css">',
-        )
-        if page.name == "index.html":
-            html = html.replace(
-                '<script src="scripts/index.js"></script>',
-                '<script src="scripts/index.js"></script><script src="scripts/season-order.js"></script>',
-            )
-            html = html.replace('</body>', '<script src="scripts/explore-chart.js"></script>\n</body>')
-        if page.name == "peaks.html":
-            html = html.replace(
-                '<script src="scripts/peaks.js"></script>',
-                '<script src="scripts/peaks.js"></script><script src="scripts/peaks-sort.js"></script>',
-            )
-        nav = html.split('</nav>', 1)[0]
-        if 'href="compare.html"' not in nav:
-            html = html.replace(
-                '<a href="people.html">People</a>',
-                '<a href="compare.html">Compare</a><a href="people.html">People</a>',
-            )
-            html = html.replace(
-                '<a class="active" href="people.html">People</a>',
-                '<a href="compare.html">Compare</a><a class="active" href="people.html">People</a>',
-            )
-        (DIST / page.name).write_text(html, encoding="utf-8")
+        shutil.copy2(page, DIST / page.name)
     for source_dir, output_dir in ((SRC / "styles", DIST / "styles"), (SRC / "scripts", DIST / "scripts"), (SRC / "assets", DIST)):
         if source_dir.exists():
             shutil.copytree(source_dir, output_dir, dirs_exist_ok=True)

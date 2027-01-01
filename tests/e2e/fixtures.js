@@ -1,6 +1,12 @@
 const expedition = (id, year, mountain, peakId, values) => ({
   id,
   sourceId: id,
+  // Only the two Everest expeditions have a matching synthetic roster row.
+  rosterRows: peakId === 'EVEREST' ? 1 : 0,
+  rosterMemberSummits: peakId === 'EVEREST' ? 1 : 0,
+  rosterHiredSummits: 0,
+  rosterMemberDeaths: 0,
+  rosterHiredDeaths: 0,
   year,
   mountain,
   peakId,
