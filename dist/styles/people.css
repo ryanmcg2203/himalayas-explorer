@@ -1,8 +1,7 @@
-.search-panel { padding: var(--gutter); border-bottom: 1px solid var(--line) }
-.people-filters { display: flex; flex-wrap: wrap; gap: 18px; padding: var(--gutter); border-bottom: 1px solid var(--line) }
-.people-filters .field { flex: 1 1 240px }
-.search-label { display: block; margin-bottom: 8px }
-.search { width: 100%; padding: 14px 15px; font-size: 15px }
+.search-panel { display: flex; flex-wrap: wrap; align-items: end; gap: 18px; padding: var(--gutter); border-bottom: 1px solid var(--line) }
+.search-panel .field { flex: 1 1 240px }
+.search-panel .field:first-child { flex: 2 1 320px }
+.search { width: 100%; padding: 10px 12px; font-size: 14px }
 .footer-note { color: var(--muted); font-size: 11px }
 .footer-note summary { color: var(--ice); cursor: pointer }
 .footer-note p { max-width: 440px; margin: 8px 0 0 }

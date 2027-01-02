@@ -44,6 +44,9 @@ test.describe('Explore archive', () => {
     await expect(page.locator('#table-panel')).toBeVisible();
     await expect(page.locator('#chart-panel')).toBeHidden();
     await expect(page.locator('#table-body')).toContainText('Commercial');
+    await expect(page.locator('#table-body')).toContainText('1950–1969 · Expeditionary');
+    await page.selectOption('#split', 'season');
+    await expect(page.locator('#table-body')).toContainText('Not recorded');
   });
 
   test('preserves the 8,000 m group when opening a chart period', async ({ page }) => {

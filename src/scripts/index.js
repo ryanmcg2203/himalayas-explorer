@@ -9,8 +9,8 @@ const memberDeaths = row => metrics.modeMetrics(row, 'members').deaths;
 const hiredStaff = row => metrics.modeMetrics(row, 'hired').attempts;
 const hiredSummits = row => metrics.modeMetrics(row, 'hired').summits;
 const hiredDeaths = row => metrics.modeMetrics(row, 'hired').deaths;
-const eraOrder = ['early', 'expeditionary', 'transitional', 'commercial'];
-const eraLabel = { early: 'Early exploration', expeditionary: 'Expeditionary', transitional: 'Transitional', commercial: 'Commercial' };
+const eraOrder = ['early', 'expeditionary', 'transitional', 'commercial', 'unknown'];
+const eraLabel = { early: 'Before 1950 · Early exploration', expeditionary: '1950–1969 · Expeditionary', transitional: '1970–1989 · Transitional', commercial: '1990 onward · Commercial', unknown: 'Not recorded' };
 const tableSort = window.HimalayasExploreState.tableSort;
 
 const is8000 = row => eightK.has(row.mountain);
@@ -37,7 +37,7 @@ function groupData(data) {
     let label = String(row.year);
     if (split === 'decade') { key = Math.floor(row.year / 10) * 10; label = `${key}s`; }
     if (split === 'era') { key = row.era || 'unknown'; label = eraLabel[key] || 'Unknown era'; }
-    if (split === 'season') { key = row.season || 0; label = HimalayasCommon.seasonLabel(key); }
+    if (split === 'season') { key = row.season || 0; label = key ? HimalayasCommon.seasonLabel(key) : 'Not recorded'; }
     if (split === 'oxygen') { key = row.oxygen === true ? 'Yes' : row.oxygen === false ? 'No' : 'Unknown'; label = HimalayasCommon.oxygenLabel(row.oxygen); }
     if (split === 'staff') {
       const group = groups.members || (groups.members = { key: 'members', label: 'Members', attempts: 0, summits: 0, deaths: 0, memberAttempts: 0 });

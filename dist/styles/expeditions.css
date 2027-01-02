@@ -1,4 +1,6 @@
 .chips { display: flex; gap: 8px; flex-wrap: wrap; padding: 12px var(--gutter); border-bottom: 1px solid var(--line); min-height: 46px }
+.intro p { display: none }
+.chips:empty { display: none }
 .chip { padding: 5px 9px; font: 11px var(--sans) }
 .legend { padding: 12px var(--gutter); color: var(--muted); font-size: 11px; border-bottom: 1px solid var(--line) }
 .sub { display: block; color: var(--muted); font-size: 11px; margin-top: 3px }
