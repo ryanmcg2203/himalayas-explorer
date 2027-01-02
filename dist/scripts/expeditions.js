@@ -114,7 +114,7 @@ function value(row, key) {
 }
 
 function outcomeLabel(row) {
-  return row.sourceLabel || row.label || row.sourceResult || row.result || 'Outcome not recorded';
+  return row.sourceLabel || 'Outcome not recorded';
 }
 
 function compare(a, b) {
