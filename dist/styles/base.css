@@ -214,6 +214,7 @@ select {
 .classic-mode .brand, .classic-mode .site-nav a { color: inherit }
 .classic-mode .brand strong { font: bold 13px var(--sans) }
 .classic-mode .mark { width: 24px; height: 24px; border: 0; border-radius: 0 }
+.classic-mode .mark::before, .classic-mode .mark::after { background: var(--highlight) }
 .classic-mode .mark::before { width: 15px; height: 13px; left: 1px; bottom: 3px }
 .classic-mode .mark::after { width: 9px; height: 9px; right: 1px; bottom: 3px }
 .classic-mode .site-nav { gap: 12px; border-color: var(--highlight) }
