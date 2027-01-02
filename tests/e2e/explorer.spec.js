@@ -78,8 +78,8 @@ test('copies the current Explore view link', async ({ page }) => {
     color: getComputedStyle(input).color,
   }));
   expect(desktopFallback.width).toBeGreaterThan(180);
-  expect(desktopFallback.background).toBe('rgb(7, 16, 20)');
-  expect(desktopFallback.color).toBe('rgb(237, 243, 238)');
+  expect(desktopFallback.background).toBe('rgb(255, 255, 255)');
+  expect(desktopFallback.color).toBe('rgb(17, 17, 17)');
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
@@ -91,7 +91,7 @@ test('copies the current Explore view link', async ({ page }) => {
   }));
   expect(mobileFallback.width).toBeGreaterThan(260);
   expect(mobileFallback.right).toBeLessThanOrEqual(390);
-  expect(mobileFallback.background).toBe('rgb(7, 16, 20)');
+  expect(mobileFallback.background).toBe('rgb(255, 255, 255)');
 });
 
 test('Explore uses the same table class and core styling as Compare', async ({ page }) => {
@@ -160,7 +160,7 @@ test('Explore table sorts every measure, styles the active header, and restores 
   await expect(firstPeriod).toHaveText('1980');
   await expect(page).toHaveURL(/sort=attempts&direction=desc/);
   expect(await attempts.evaluate(button => getComputedStyle(button, '::after').content)).toBe('" ↓"');
-  expect(await attempts.evaluate(button => getComputedStyle(button).textShadow)).not.toBe('none');
+  expect(await attempts.evaluate(button => getComputedStyle(button).textShadow)).toBe('none');
 
   await page.reload();
   await expect(page.locator('[data-sort="attempts"]')).toHaveAttribute('aria-sort', 'descending');
