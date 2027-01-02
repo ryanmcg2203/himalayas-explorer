@@ -110,6 +110,16 @@ test('renders expedition year and outcome from legacy export fields', async ({ p
   await expect(row).toContainText('Summit');
 });
 
+test('keeps expedition peak, year, and outcome as separate visible columns', async ({ page }) => {
+  await installFixtures(page);
+  await page.goto('/expeditions.html');
+  await expect(page.locator('thead th').nth(1)).toContainText('Peak');
+  await expect(page.locator('thead th').nth(2)).toContainText('Year');
+  await expect(page.locator('thead th').nth(6)).toContainText('Outcome');
+  await expect(page.locator('.legend')).toHaveCount(0);
+  await expect(page.locator('#rows tr').first().locator('td')).toHaveCount(7);
+});
+
 test('Explore uses the same table class and core styling as Compare', async ({ page }) => {
   await installFixtures(page);
   await page.goto('/index.html');
@@ -387,13 +397,29 @@ test.describe('Mobile navigation', () => {
   });
 });
 
-test.describe('Shared themes', () => {
+test.describe('Classic interface', () => {
   const navy = 'rgb(0, 0, 128)';
   const maroon = 'rgb(128, 0, 0)';
   const white = 'rgb(255, 255, 255)';
 
   test.beforeEach(async ({ page }) => {
     await installFixtures(page);
+  });
+
+  test('shows the two-peak brand mark in Classic mode', async ({ page }) => {
+    await page.goto('/index.html');
+    const mark = page.locator('.mark');
+    await expect(mark).toBeVisible();
+    const peaks = await mark.evaluate(element => ({
+      before: getComputedStyle(element, '::before').backgroundColor,
+      after: getComputedStyle(element, '::after').backgroundColor,
+      width: getComputedStyle(element, '::before').width,
+      height: getComputedStyle(element, '::before').height,
+    }));
+    expect(peaks.before).toBe('rgb(255, 255, 255)');
+    expect(peaks.after).toBe('rgb(255, 255, 255)');
+    expect(peaks.width).not.toBe('0px');
+    expect(peaks.height).not.toBe('0px');
   });
 
   test('recolours linked and categorical marks and preserves the current view', async ({ page }) => {
@@ -436,7 +462,7 @@ test.describe('Shared themes', () => {
     await expect(page.locator('.period-table-wrap td').first()).toHaveCSS('background-color', 'rgb(192, 192, 192)');
   });
 
-  test('draws the latest selection after switching themes in table view', async ({ page }) => {
+  test('draws the latest selection after changing views in table view', async ({ page }) => {
     await page.goto('/index.html?split=staff&view=table&peak=Everest');
     await expect(page.locator('[data-sort="period"]')).toHaveText('Group');
     await expect(page.locator('#peak')).toHaveValue('Everest');
@@ -486,7 +512,7 @@ test.describe('Shared themes', () => {
     expect(errors).toEqual([]);
   });
 
-  test('keeps overflow inside the data panels on every page in both themes', async ({ page }) => {
+  test('keeps overflow inside the data panels in Classic mode', async ({ page }) => {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
@@ -504,14 +530,12 @@ test.describe('Shared themes', () => {
     for (const [url, ready] of views) {
       await page.goto(url);
       await expect(page.locator(ready).first()).toBeVisible();
-      for (let i = 0; i < 2; i++) {
-        const layout = await page.evaluate(() => ({
-          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-          classic: document.documentElement.classList.contains('classic-mode')
-        }));
-        expect(layout.overflow, url + ' in classic mode').toBeLessThanOrEqual(1);
-        expect(layout.classic).toBe(true);
-      }
+      const layout = await page.evaluate(() => ({
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        classic: document.documentElement.classList.contains('classic-mode')
+      }));
+      expect(layout.overflow, url + ' in classic mode').toBeLessThanOrEqual(1);
+      expect(layout.classic).toBe(true);
     }
     expect(errors).toEqual([]);
   });
