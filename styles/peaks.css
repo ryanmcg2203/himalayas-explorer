@@ -1,6 +1,3 @@
-.intro { display: flex; justify-content: space-between; gap: 30px; align-items: end }
-.count { text-align: right; color: var(--muted); font-size: 12px }
-.count b { display: block; color: var(--gold); font: 30px var(--serif) }
 .toolbar input { width: 280px }
 .result-note { padding-bottom: 10px }
 .table-scroll-note { padding-top: 10px }
@@ -17,7 +14,5 @@
 .table .empty { padding: 50px; text-align: center }
 
 @media (max-width: 800px) {
-  .intro { display: block }
-  .count { text-align: left; margin-top: 25px }
   .toolbar input { width: 100% }
 }

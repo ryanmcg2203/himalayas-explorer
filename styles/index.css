@@ -12,6 +12,7 @@
 .caption { padding: 0 26px 18px }
 .caption strong, .reading-note strong { color: var(--ice); font-weight: 500 }
 .chart-wrap { padding: 10px 22px 20px; overflow-x: auto; background: var(--chart-bg) }
+.classic-mode .chart-wrap { border: 2px inset var(--face) }
 .chart { height: 290px; min-width: 680px; position: relative; color: var(--chart-axis) }
 .chart .empty { height: 100%; display: grid; place-items: center }
 .chart svg { display: block; max-width: 100%; overflow: visible; font: 11px Arial, sans-serif }

@@ -1,4 +1,5 @@
 .controls, .period-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 18px; padding: var(--gutter) }
+.intro p { display: none }
 .comparison-modes { display: flex; gap: 6px; flex: 1 0 100% }
 .mode { color: var(--muted); padding: 4px 8px; font-size: 11px }
 .mode[aria-pressed="true"] { border-color: var(--ice); color: var(--ice) }
