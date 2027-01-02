@@ -202,10 +202,7 @@ select {
   .footer span { display: block; margin-top: 7px }
 }
 
-/* Windows 95 chrome. The switch labels name the action in both modes. */
-.classic-toggle { flex: none; min-height: 28px; padding: 3px 8px; border: 1px solid var(--highlight); background: var(--face); color: var(--ink); font: 11px/1 Arial,sans-serif; box-shadow: inset -1px -1px var(--edge), inset 1px 1px var(--highlight) }
-.classic-toggle:active { box-shadow: inset 1px 1px var(--edge), inset -1px -1px var(--highlight) }
-:root:not(.classic-mode) .classic-toggle span:last-child, .classic-mode .classic-toggle span:first-child { display: none }
+/* Windows 95 chrome. */
 .classic-mode body { font: 12px/1.35 var(--sans) }
 .classic-mode :is(.shell, .topbar, .panel, .reading-note, .stat, button, select) { border: 2px solid; border-color: var(--raised); border-radius: 0; background-color: var(--face); box-shadow: none }
 .classic-mode .shell { max-width: 1180px; padding: 10px; box-shadow: 2px 2px var(--ink) }
@@ -217,7 +214,6 @@ select {
 .classic-mode .site-nav { gap: 12px; border-color: var(--highlight) }
 .classic-mode .site-nav a { font-size: 11px; padding: 3px 5px; border: 0; min-height: 24px; display: flex; align-items: center }
 .classic-mode .site-nav a:is(.active, :hover, :focus-visible) { background: var(--highlight); color: var(--ice) }
-.classic-mode .classic-toggle { margin-left: auto; min-height: 24px }
 .classic-mode .panel-head { padding: 4px 6px; border: 0 }
 .classic-mode .panel-head :is(h2, span) { color: inherit; font: bold 12px var(--sans) }
 .classic-mode .intro { padding: 12px 4px 8px }
