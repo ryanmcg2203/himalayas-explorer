@@ -105,7 +105,7 @@ body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 var
 .mark { position: relative; display: block; width: 32px; height: 32px; flex: none; border: 1px solid var(--ice); border-radius: 50%; color: transparent; font-size: 0; overflow: hidden }
 .mark::before, .mark::after { position: absolute; display: block; content: ''; bottom: 6px; background: var(--ice); clip-path: polygon(50% 0, 100% 100%, 0 100%) }
 .mark::before { width: 22px; height: 17px; left: 3px }
-.mark::after { width: 15px; height: 12px; right: 3px; bottom: 6px; background: var(--gold) }
+.mark::after { width: 13px; height: 10px; right: 2px; bottom: 6px; background: var(--ice) }
 .brand strong { display: block; font: 19px var(--serif) }
 .site-nav { display: flex; gap: 25px; align-items: center }
 .site-nav a { color: var(--muted); font-size: 12px; padding: 9px 0; border-bottom: 2px solid transparent; white-space: nowrap; min-height: var(--control-height) }
@@ -214,8 +214,9 @@ select {
 .classic-mode .brand, .classic-mode .site-nav a { color: inherit }
 .classic-mode .brand strong { font: bold 13px var(--sans) }
 .classic-mode .mark { width: 24px; height: 24px; border: 0; border-radius: 0 }
-.classic-mode .mark::before { width: 17px; height: 13px; left: 1px; bottom: 3px }
-.classic-mode .mark::after { width: 11px; height: 9px; right: 1px; bottom: 3px }
+.classic-mode .mark::before, .classic-mode .mark::after { background: var(--highlight) }
+.classic-mode .mark::before { width: 15px; height: 13px; left: 1px; bottom: 3px }
+.classic-mode .mark::after { width: 9px; height: 9px; right: 1px; bottom: 3px }
 .classic-mode .site-nav { gap: 12px; border-color: var(--highlight) }
 .classic-mode .site-nav a { font-size: 11px; padding: 3px 5px; border: 0; min-height: 24px; display: flex; align-items: center }
 .classic-mode .site-nav a:is(.active, :hover, :focus-visible) { background: var(--highlight); color: var(--ice) }
