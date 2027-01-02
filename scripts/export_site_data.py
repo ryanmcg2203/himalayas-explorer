@@ -28,6 +28,11 @@ BOOLEAN_FIELDS = {
     "has_undisputed_summit",
 }
 EXPORT_SCHEMAS = {
+    "expedition export": {
+        "id", "year", "mountain", "peakId", "sourceResult", "sourceLabel",
+        "participants", "teamMembers", "hiredStaff", "summiters", "summitHired",
+        "memberSummiters", "deaths", "memberDeaths", "hiredDeaths",
+    },
     "peak export": {
         "peakId", "name", "heightM", "expeditions", "memberAttempts",
         "memberSummits", "memberDeaths", "hiredDeaths", "deaths",
@@ -107,14 +112,15 @@ def main() -> None:
         row["leaderOrRole"] = row.pop("leader_or_role")
         row["leaderKind"] = row.pop("leader_kind")
         row["leaderName"] = row.pop("leader_name")
-        row["sourceResult"] = row["result"]
-        row["sourceLabel"] = row["label"]
+        row["sourceResult"] = row.pop("result")
+        row["sourceLabel"] = row.pop("label")
         row["oxygen"] = as_optional_bool(row["oxygen"])
         row["hasRecordedSummit"] = as_bool(row.pop("has_recorded_summit"))
         row["hasMemberSummit"] = as_bool(row.pop("has_member_summit"))
         row["hasUndisputedSummit"] = as_bool(row.pop("has_undisputed_summit"))
         for field in BOOLEAN_FIELDS.intersection(row):
             row[field] = as_bool(row[field])
+    validate_export(rows, "expedition export")
     conn = duckdb.connect(str(DB), read_only=True)
     roster_counts = conn.execute("""
         select expedition_id,

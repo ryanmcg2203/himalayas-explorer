@@ -97,13 +97,8 @@ test('copies the current Explore view link', async ({ page }) => {
   expect(mobileFallback.background).toBe('rgb(255, 255, 255)');
 });
 
-test('renders expedition year and outcome from legacy export fields', async ({ page }) => {
-  const legacyExpeditions = fixtures.expeditions.map(({ sourceLabel, sourceResult, ...row }) => ({
-    ...row,
-    label: sourceLabel,
-    result: sourceResult,
-  }));
-  await installFixtures(page, { 'expeditions.json': legacyExpeditions });
+test('renders expedition year and canonical outcome fields', async ({ page }) => {
+  await installFixtures(page);
   await page.goto('/expeditions.html');
   const row = page.locator('#rows tr').filter({ hasText: 'EVR-1990' });
   await expect(row).toContainText('1990');
